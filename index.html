@@ -1,0 +1,742 @@
+<!-- ... existing code ... -->
+                    <div class="min-w-0 flex-1">
+                        <input id="tournamentTitleInput" type="text"
+                            value="Turnierplan – Jeder gegen Jeden"
+                            aria-label="Turniertitel bearbeiten"
+                            class="w-full max-w-xl bg-transparent hover:bg-white/10 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-orange-400 rounded-lg px-2 py-0.5 text-base sm:text-lg font-extrabold tracking-tight text-white transition">
+                        <p id="headerMetaSummary" class="text-xs text-slate-400 px-2">
+                            1 Spielfeld • 6 Mannschaften • 15 Begegnungen • Punkte: 2:1:0
+                        </p>
+                    </div>
+                </div>
+<!-- ... existing code ... -->
+            <!-- Untere Reihe: Teamanzahl (3-12), Feldanzahl (1-6), Punktesystem, Mitglieder-Toggle -->
+            <div class="pt-2.5 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                    <!-- Anzahl der Mannschaften -->
+                    <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
+                        <span class="text-xs font-bold text-slate-300">Mannschaften:</span>
+                        <button type="button" onclick="requestTeamCountChange(appState.teamCount - 1)"
+                            aria-label="Eine Mannschaft weniger"
+                            class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-black text-sm flex items-center justify-center cursor-pointer">
+                            −
+                        </button>
+                        <select id="teamCountSelect" onchange="requestTeamCountChange(parseInt(this.value, 10))"
+                            aria-label="Anzahl der Mannschaften wählen"
+                            class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-xs font-extrabold text-white tabular-nums focus:outline-none focus:border-orange-400 cursor-pointer">
+                            <option value="3">3 Teams (3 Spiele)</option>
+                            <option value="4">4 Teams (6 Spiele)</option>
+                            <option value="5">5 Teams (10 Spiele)</option>
+                            <option value="6" selected>6 Teams (15 Spiele)</option>
+                            <option value="7">7 Teams (21 Spiele)</option>
+                            <option value="8">8 Teams (28 Spiele)</option>
+                            <option value="9">9 Teams (36 Spiele)</option>
+                            <option value="10">10 Teams (45 Spiele)</option>
+                            <option value="11">11 Teams (55 Spiele)</option>
+                            <option value="12">12 Teams (66 Spiele)</option>
+                        </select>
+                        <button type="button" onclick="requestTeamCountChange(appState.teamCount + 1)"
+                            aria-label="Eine Mannschaft mehr"
+                            class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-black text-sm flex items-center justify-center cursor-pointer">
+                            +
+                        </button>
+                    </div>
+
+                    <!-- Anzahl der Spielfelder (1-6) -->
+                    <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
+                        <span class="text-xs font-bold text-slate-300">Felder:</span>
+                        <button type="button" onclick="changeFieldCount(appState.fieldCount - 1)"
+                            aria-label="Ein Spielfeld weniger"
+                            class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-black text-sm flex items-center justify-center cursor-pointer">
+                            −
+                        </button>
+                        <select id="fieldCountSelect" onchange="changeFieldCount(parseInt(this.value, 10))"
+                            aria-label="Anzahl der Spielfelder wählen"
+                            class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-xs font-extrabold text-white tabular-nums focus:outline-none focus:border-orange-400 cursor-pointer">
+                            <option value="1" selected>1 Feld</option>
+                            <option value="2">2 Felder</option>
+                            <option value="3">3 Felder</option>
+                            <option value="4">4 Felder</option>
+                            <option value="5">5 Felder</option>
+                            <option value="6">6 Felder</option>
+                        </select>
+                        <button type="button" onclick="changeFieldCount(appState.fieldCount + 1)"
+                            aria-label="Ein Spielfeld mehr"
+                            class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-black text-sm flex items-center justify-center cursor-pointer">
+                            +
+                        </button>
+                    </div>
+
+                    <!-- Punktesystem Umschalter -->
+                    <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
+                        <span class="text-xs font-bold text-slate-300">Punkte:</span>
+                        <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700">
+                            <button type="button" id="ptsBtn-2" onclick="setPointSystem('2-1-0')"
+                                class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-orange-500 text-white transition cursor-pointer">
+                                2:1:0
+                            </button>
+                            <button type="button" id="ptsBtn-3" onclick="setPointSystem('3-1-0')"
+                                class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">
+                                3:1:0
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Anzeige-Toggle für Teammitglieder -->
+                <label class="inline-flex items-center gap-2.5 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl cursor-pointer select-none hover:bg-slate-800 transition">
+                    <input id="showMembersToggle" type="checkbox" checked onchange="toggleShowMembers(this.checked)"
+                        class="w-4 h-4 rounded accent-orange-500 cursor-pointer">
+                    <span class="text-xs font-bold text-slate-200">Teammitglieder in Spielplan & Tabelle anzeigen</span>
+                </label>
+            </div>
+
+            <!-- Hinweisbanner bei überzähliger Feldanzahl -->
+            <div id="fieldCapacityNotice" class="hidden rounded-xl bg-amber-500/15 border border-amber-400/40 px-3 py-2 text-xs text-amber-200 flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-slate-950 font-black shrink-0">i</span>
+                <span id="fieldCapacityNoticeText"></span>
+            </div>
+        </div>
+    </header>
+<!-- ... existing code ... -->
+            <!-- LINKE SPALTE: Spielplan & Direkte Ergebniseingabe -->
+            <section class="space-y-4 min-w-0">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 print-card">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2.5">
+                                <h2 class="text-lg font-extrabold text-slate-900">Spielplan & Ergebniseingabe</h2>
+                                <span id="playedCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 tabular-nums">
+                                    0 / 15 gespielt
+                                </span>
+                            </div>
+                            <p id="scheduleSubline" class="text-xs text-slate-500 mt-0.5">
+                                1 Spielfeld • Optimierte Reihenfolge ohne direkte Doppelbelastung
+                            </p>
+                        </div>
+
+                        <!-- Status-Filter-Tabs -->
+                        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl no-print">
+                            <button type="button" id="filterBtn-all" onclick="setMatchFilter('all')"
+                                class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer">
+                                Alle (15)
+                            </button>
+                            <button type="button" id="filterBtn-open" onclick="setMatchFilter('open')"
+                                class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
+                                Offen
+                            </button>
+                            <button type="button" id="filterBtn-played" onclick="setMatchFilter('played')"
+                                class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
+                                Gespielt
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Feld-Filterleiste (erscheint automatisch bei >= 2 Feldern) -->
+                    <div id="fieldFilterBar" class="hidden pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5 no-print"></div>
+                </div>
+
+                <!-- Spielkarten -->
+                <div id="matchesContainer" class="space-y-3"></div>
+            </section>
+<!-- ... existing code ... -->
+    <script>
+        // Storage-Key mit Versionskennung
+        const STORAGE_KEY = 'flex_round_robin_tournament_v2';
+
+        // 12 eindeutig unterscheidbare Teamfarben (sicherer Zugriff über Modulo)
+        const TEAM_COLORS = [
+            { badge: 'bg-blue-600 text-white',       border: 'border-blue-200',    softBg: 'bg-blue-50/60',    chip: 'bg-blue-100 text-blue-900 border-blue-200' },
+            { badge: 'bg-rose-600 text-white',       border: 'border-rose-200',    softBg: 'bg-rose-50/60',    chip: 'bg-rose-100 text-rose-900 border-rose-200' },
+            { badge: 'bg-emerald-600 text-white',    border: 'border-emerald-200', softBg: 'bg-emerald-50/60', chip: 'bg-emerald-100 text-emerald-900 border-emerald-200' },
+            { badge: 'bg-amber-500 text-slate-950',  border: 'border-amber-200',   softBg: 'bg-amber-50/60',   chip: 'bg-amber-100 text-amber-950 border-amber-200' },
+            { badge: 'bg-violet-600 text-white',     border: 'border-violet-200',  softBg: 'bg-violet-50/60',  chip: 'bg-violet-100 text-violet-900 border-violet-200' },
+            { badge: 'bg-cyan-600 text-white',       border: 'border-cyan-200',    softBg: 'bg-cyan-50/60',    chip: 'bg-cyan-100 text-cyan-900 border-cyan-200' },
+            { badge: 'bg-orange-600 text-white',     border: 'border-orange-200',  softBg: 'bg-orange-50/60',  chip: 'bg-orange-100 text-orange-900 border-orange-200' },
+            { badge: 'bg-teal-600 text-white',       border: 'border-teal-200',    softBg: 'bg-teal-50/60',    chip: 'bg-teal-100 text-teal-900 border-teal-200' },
+            { badge: 'bg-indigo-600 text-white',     border: 'border-indigo-200',  softBg: 'bg-indigo-50/60',  chip: 'bg-indigo-100 text-indigo-900 border-indigo-200' },
+            { badge: 'bg-fuchsia-600 text-white',    border: 'border-fuchsia-200', softBg: 'bg-fuchsia-50/60', chip: 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-200' },
+            { badge: 'bg-lime-600 text-white',       border: 'border-lime-200',    softBg: 'bg-lime-50/60',    chip: 'bg-lime-100 text-lime-900 border-lime-200' },
+            { badge: 'bg-slate-700 text-white',      border: 'border-slate-300',   softBg: 'bg-slate-100/80',  chip: 'bg-slate-200 text-slate-900 border-slate-300' }
+        ];
+
+        // Kennfarben für Spielfelder 1 bis 6
+        const FIELD_COLORS = [
+            'bg-sky-100 text-sky-900 border-sky-300',
+            'bg-amber-100 text-amber-950 border-amber-300',
+            'bg-emerald-100 text-emerald-950 border-emerald-300',
+            'bg-purple-100 text-purple-950 border-purple-300',
+            'bg-rose-100 text-rose-950 border-rose-300',
+            'bg-teal-100 text-teal-950 border-teal-300'
+        ];
+
+        function getTeamColor(teamId) {
+            const idx = Math.max(0, (Number(teamId) || 1) - 1);
+            return TEAM_COLORS[idx % TEAM_COLORS.length];
+        }
+
+        function getFieldBadgeClass(fieldNumber) {
+            const idx = Math.max(0, (Number(fieldNumber) || 1) - 1);
+            return FIELD_COLORS[idx % FIELD_COLORS.length];
+        }
+
+        function buildPairKey(t1, t2) {
+            const a = Math.min(t1, t2);
+            const b = Math.max(t1, t2);
+            return `${a}-${b}`;
+        }
+
+        /**
+         * Erzeugt den optimalen Spielplan (Jeder gegen Jeden) für N = 3..12 Teams und F = 1..6 Felder.
+         * - Garantiert, dass keine Mannschaft in derselben Spielrunde gleichzeitig auf zwei Feldern spielt.
+         * - Minimiert direkte Doppelbelastungen über aufeinanderfolgende Runden hinweg.
+         * - Für 6 Teams startet Runde 1 exakt mit 1:2, 3:4, 5:6 (auf 1 Feld sequenziell, auf >=2 Feldern parallel verteilt).
+         * - Übernimmt optional bestehende Spielstände anhand der Team-Paarung (existingMatches).
+         */
+        function buildRoundRobinSchedule(teamCount, fieldCount = 1, existingMatches = []) {
+            const n = Math.max(3, Math.min(12, Number(teamCount) || 6));
+            const requestedFields = Math.max(1, Math.min(6, Number(fieldCount) || 1));
+            const maxConcurrentMatches = Math.max(1, Math.floor(n / 2));
+            const activeFields = Math.min(requestedFields, maxConcurrentMatches);
+
+            // Bestehende Ergebnisse nach Paarung ("a-b") sichern
+            const savedScores = new Map();
+            if (Array.isArray(existingMatches)) {
+                existingMatches.forEach(m => {
+                    if (m && typeof m.home === 'number' && typeof m.away === 'number') {
+                        const key = buildPairKey(m.home, m.away);
+                        savedScores.set(key, {
+                            home: m.home,
+                            away: m.away,
+                            homeGoals: typeof m.homeGoals === 'number' && Number.isFinite(m.homeGoals) ? m.homeGoals : null,
+                            awayGoals: typeof m.awayGoals === 'number' && Number.isFinite(m.awayGoals) ? m.awayGoals : null
+                        });
+                    }
+                });
+            }
+
+            // Alle natürlichen Runden-Blöcke (je max. floor(n/2) disjunkte Paarungen) erzeugen
+            let roundBlocks = [];
+
+            if (n === 6) {
+                roundBlocks = [
+                    [{ home: 1, away: 2 }, { home: 3, away: 4 }, { home: 5, away: 6 }],
+                    [{ home: 1, away: 3 }, { home: 2, away: 5 }, { home: 4, away: 6 }],
+                    [{ home: 1, away: 5 }, { home: 2, away: 4 }, { home: 3, away: 6 }],
+                    [{ home: 1, away: 4 }, { home: 2, away: 6 }, { home: 3, away: 5 }],
+                    [{ home: 1, away: 6 }, { home: 2, away: 3 }, { home: 4, away: 5 }]
+                ];
+            } else {
+                const participants = [];
+                for (let i = 1; i <= n; i++) participants.push(i);
+                if (n % 2 !== 0) participants.push(null); // Freilos bei ungerader Anzahl
+
+                const total = participants.length;
+                const totalNaturalRounds = total - 1;
+                const half = total / 2;
+                const rotating = participants.slice(1);
+
+                for (let r = 0; r < totalNaturalRounds; r++) {
+                    const circle = [participants[0], ...rotating];
+                    const block = [];
+                    for (let i = 0; i < half; i++) {
+                        const t1 = circle[i];
+                        const t2 = circle[total - 1 - i];
+                        if (t1 !== null && t2 !== null) {
+                            block.push({
+                                home: Math.min(t1, t2),
+                                away: Math.max(t1, t2)
+                            });
+                        }
+                    }
+                    roundBlocks.push(block);
+                    rotating.unshift(rotating.pop());
+                }
+            }
+
+            let scheduledRaw = [];
+
+            if (activeFields === 1) {
+                // 1 Spielfeld: Sequenzielle Reihenfolge ohne direkte Doppelbelastung
+                if (n === 6) {
+                    roundBlocks.forEach((block, rIdx) => {
+                        block.forEach(pair => {
+                            scheduledRaw.push({
+                                round: rIdx + 1,
+                                field: 1,
+                                home: pair.home,
+                                away: pair.away
+                            });
+                        });
+                    });
+                } else {
+                    const remaining = [];
+                    roundBlocks.forEach((block, rIdx) => {
+                        block.forEach(pair => remaining.push({ naturalRound: rIdx + 1, ...pair }));
+                    });
+
+                    const playCount = {};
+                    for (let i = 1; i <= n; i++) playCount[i] = 0;
+
+                    while (remaining.length > 0) {
+                        const lastMatch = scheduledRaw.length > 0 ? scheduledRaw[scheduledRaw.length - 1] : null;
+                        let bestIdx = 0;
+                        let bestScore = Infinity;
+
+                        for (let i = 0; i < remaining.length; i++) {
+                            const cand = remaining[i];
+                            let penalty = 0;
+                            if (lastMatch && (
+                                cand.home === lastMatch.home || cand.home === lastMatch.away ||
+                                cand.away === lastMatch.home || cand.away === lastMatch.away
+                            )) {
+                                penalty += 1000;
+                            }
+                            penalty += (playCount[cand.home] + playCount[cand.away]) * 10;
+                            penalty += cand.naturalRound;
+
+                            if (penalty < bestScore) {
+                                bestScore = penalty;
+                                bestIdx = i;
+                            }
+                        }
+
+                        const chosen = remaining.splice(bestIdx, 1)[0];
+                        playCount[chosen.home] += 1;
+                        playCount[chosen.away] += 1;
+                        scheduledRaw.push({
+                            round: chosen.naturalRound,
+                            field: 1,
+                            home: chosen.home,
+                            away: chosen.away
+                        });
+                    }
+                }
+            } else {
+                // Mehrere Spielfelder (activeFields >= 2):
+                // Rundenweise Zuteilung auf Feld 1..activeFields; kein Team spielt doppelt in derselben Runde
+                const remaining = [];
+                roundBlocks.forEach((block, rIdx) => {
+                    block.forEach(pair => remaining.push({ naturalRound: rIdx + 1, ...pair }));
+                });
+
+                const playCount = {};
+                const lastPlayedRound = {};
+                for (let i = 1; i <= n; i++) {
+                    playCount[i] = 0;
+                    lastPlayedRound[i] = -10;
+                }
+
+                let currentRound = 1;
+                while (remaining.length > 0) {
+                    const busyTeams = new Set();
+                    let assignedInRound = 0;
+
+                    for (let f = 1; f <= activeFields && remaining.length > 0; f++) {
+                        let bestIdx = -1;
+                        let bestScore = Infinity;
+
+                        for (let i = 0; i < remaining.length; i++) {
+                            const cand = remaining[i];
+                            if (busyTeams.has(cand.home) || busyTeams.has(cand.away)) continue;
+
+                            let penalty = 0;
+                            // Vermeide, dass ein Team direkt in der Vorrunde schon gespielt hat (wenn vermeidbar)
+                            if (lastPlayedRound[cand.home] === currentRound - 1) penalty += 250;
+                            if (lastPlayedRound[cand.away] === currentRound - 1) penalty += 250;
+
+                            // Bevorzuge Teams mit weniger absolvierten Spielen & frühere natürliche Runden
+                            penalty += (playCount[cand.home] + playCount[cand.away]) * 20;
+                            penalty += cand.naturalRound * 2;
+
+                            if (penalty < bestScore) {
+                                bestScore = penalty;
+                                bestIdx = i;
+                            }
+                        }
+
+                        if (bestIdx === -1) break; // Kein weiteres disjunktes Spiel in dieser Runde möglich
+
+                        const chosen = remaining.splice(bestIdx, 1)[0];
+                        busyTeams.add(chosen.home);
+                        busyTeams.add(chosen.away);
+                        playCount[chosen.home] += 1;
+                        playCount[chosen.away] += 1;
+                        lastPlayedRound[chosen.home] = currentRound;
+                        lastPlayedRound[chosen.away] = currentRound;
+                        assignedInRound += 1;
+
+                        scheduledRaw.push({
+                            round: currentRound,
+                            field: f,
+                            home: chosen.home,
+                            away: chosen.away
+                        });
+                    }
+
+                    if (assignedInRound === 0) break;
+                    currentRound += 1;
+                }
+            }
+
+            return scheduledRaw.map((item, idx) => {
+                const key = buildPairKey(item.home, item.away);
+                const prev = savedScores.get(key);
+                let homeGoals = null;
+                let awayGoals = null;
+
+                if (prev) {
+                    if (prev.home === item.home && prev.away === item.away) {
+                        homeGoals = prev.homeGoals;
+                        awayGoals = prev.awayGoals;
+                    } else {
+                        homeGoals = prev.awayGoals;
+                        awayGoals = prev.homeGoals;
+                    }
+                }
+
+                return {
+                    id: idx + 1,
+                    round: item.round,
+                    field: item.field,
+                    home: item.home,
+                    away: item.away,
+                    homeGoals,
+                    awayGoals
+                };
+            });
+        }
+<!-- ... existing code ... -->
+        function getDefaultState() {
+            return {
+                title: 'Turnierplan – Jeder gegen Jeden',
+                teamCount: 6,
+                fieldCount: 1,
+                pointSystem: '2-1-0',
+                showMembers: true,
+                rosterCollapsed: false,
+                durationMinutes: 10,
+                teams: createDefaultTeams(),
+                matches: buildRoundRobinSchedule(6, 1)
+            };
+        }
+
+        function loadValidatedState() {
+            const fallback = getDefaultState();
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return fallback;
+
+                const teamCount = typeof parsed.teamCount === 'number' && parsed.teamCount >= 3 && parsed.teamCount <= 12
+                    ? Math.floor(parsed.teamCount) : 6;
+                const fieldCount = typeof parsed.fieldCount === 'number' && parsed.fieldCount >= 1 && parsed.fieldCount <= 6
+                    ? Math.floor(parsed.fieldCount) : 1;
+                const pointSystem = parsed.pointSystem === '3-1-0' ? '3-1-0' : '2-1-0';
+                const showMembers = typeof parsed.showMembers === 'boolean' ? parsed.showMembers : true;
+                const rosterCollapsed = typeof parsed.rosterCollapsed === 'boolean' ? parsed.rosterCollapsed : false;
+                const durationMinutes = typeof parsed.durationMinutes === 'number' && parsed.durationMinutes >= 1 && parsed.durationMinutes <= 90
+                    ? Math.floor(parsed.durationMinutes) : 10;
+
+                const teams = createDefaultTeams(parsed.teams || {});
+                const expectedMatchCount = (teamCount * (teamCount - 1)) / 2;
+                let matches = [];
+
+                if (Array.isArray(parsed.matches) && parsed.matches.length === expectedMatchCount) {
+                    matches = parsed.matches.map((m, idx) => ({
+                        id: idx + 1,
+                        round: typeof m.round === 'number' ? m.round : 1,
+                        field: typeof m.field === 'number' && m.field >= 1 ? m.field : 1,
+                        home: typeof m.home === 'number' ? m.home : 1,
+                        away: typeof m.away === 'number' ? m.away : 2,
+                        homeGoals: typeof m.homeGoals === 'number' && Number.isFinite(m.homeGoals) && m.homeGoals >= 0
+                            ? Math.floor(m.homeGoals) : null,
+                        awayGoals: typeof m.awayGoals === 'number' && Number.isFinite(m.awayGoals) && m.awayGoals >= 0
+                            ? Math.floor(m.awayGoals) : null
+                    }));
+                } else {
+                    matches = buildRoundRobinSchedule(teamCount, fieldCount, parsed.matches || []);
+                }
+
+                return {
+                    title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : fallback.title,
+                    teamCount,
+                    fieldCount,
+                    pointSystem,
+                    showMembers,
+                    rosterCollapsed,
+                    durationMinutes,
+                    teams,
+                    matches
+                };
+            } catch (err) {
+                console.warn('LocalStorage konnte nicht gelesen werden:', err);
+                return fallback;
+            }
+        }
+
+        let appState = loadValidatedState();
+        let activeFilter = 'all';
+        let activeFieldFilter = 'all';
+        let pendingTeamCount = null;
+<!-- ... existing code ... -->
+        function applyTeamCountChange(newCount) {
+            appState.teamCount = newCount;
+            appState.matches = buildRoundRobinSchedule(newCount, appState.fieldCount);
+            activeFilter = 'all';
+            activeFieldFilter = 'all';
+            persistState();
+            syncControlsFromState();
+            renderRosterCards();
+            setMatchFilter('all');
+            renderStandings();
+        }
+
+        /**
+         * Ändert die Anzahl der Spielfelder (1..6) unter Beibehaltung aller Teams, Mitglieder und Ergebnisse.
+         */
+        function changeFieldCount(newFieldCount) {
+            const clamped = Math.max(1, Math.min(6, Number(newFieldCount) || 1));
+            const selectEl = document.getElementById('fieldCountSelect');
+
+            if (clamped === appState.fieldCount) {
+                if (selectEl) selectEl.value = String(appState.fieldCount);
+                return;
+            }
+
+            appState.fieldCount = clamped;
+            appState.matches = buildRoundRobinSchedule(appState.teamCount, clamped, appState.matches);
+            activeFieldFilter = 'all';
+            persistState();
+            syncControlsFromState();
+            renderMatches();
+        }
+
+        function setFieldFilter(fieldVal) {
+            activeFieldFilter = fieldVal;
+            renderFieldFilterBar();
+            renderMatches();
+        }
+
+        function getEffectiveFieldCount() {
+            const maxConcurrent = Math.max(1, Math.floor(appState.teamCount / 2));
+            return Math.min(appState.fieldCount, maxConcurrent);
+        }
+
+        function renderFieldFilterBar() {
+            const bar = document.getElementById('fieldFilterBar');
+            if (!bar) return;
+
+            const effectiveFields = getEffectiveFieldCount();
+            if (effectiveFields <= 1) {
+                bar.classList.add('hidden');
+                bar.innerHTML = '';
+                return;
+            }
+
+            bar.classList.remove('hidden');
+
+            let html = `<span class="text-xs font-bold text-slate-500 mr-1">Feld-Ansicht:</span>`;
+            const isAll = activeFieldFilter === 'all';
+            html += `
+                <button type="button" onclick="setFieldFilter('all')"
+                    class="px-2.5 py-1 rounded-lg text-xs transition cursor-pointer ${
+                        isAll ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold'
+                    }">
+                    Alle Felder (${effectiveFields})
+                </button>
+            `;
+
+            for (let f = 1; f <= effectiveFields; f++) {
+                const isSelected = activeFieldFilter === f;
+                const countForField = appState.matches.filter(m => m.field === f).length;
+                html += `
+                    <button type="button" onclick="setFieldFilter(${f})"
+                        class="px-2.5 py-1 rounded-lg text-xs transition cursor-pointer ${
+                            isSelected ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold'
+                        }">
+                        Feld ${f} (${countForField})
+                    </button>
+                `;
+            }
+
+            bar.innerHTML = html;
+        }
+<!-- ... existing code ... -->
+        function renderMatches() {
+            const container = document.getElementById('matchesContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const effectiveFields = getEffectiveFieldCount();
+            if (activeFieldFilter !== 'all' && activeFieldFilter > effectiveFields) {
+                activeFieldFilter = 'all';
+            }
+            renderFieldFilterBar();
+
+            const totalMatches = appState.matches.length;
+            const playedTotal = appState.matches.filter(isMatchScored).length;
+
+            const badge = document.getElementById('playedCountBadge');
+            if (badge) badge.textContent = `${playedTotal} / ${totalMatches} gespielt`;
+
+            const filterAllBtn = document.getElementById('filterBtn-all');
+            if (filterAllBtn) filterAllBtn.textContent = `Alle (${totalMatches})`;
+
+            let visibleCount = 0;
+            let lastRenderedRound = null;
+
+            appState.matches.forEach(match => {
+                const scored = isMatchScored(match);
+                if (activeFilter === 'open' && scored) return;
+                if (activeFilter === 'played' && !scored) return;
+                if (activeFieldFilter !== 'all' && match.field !== activeFieldFilter) return;
+
+                visibleCount++;
+
+                // Bei mehreren Feldern: Runden-Trenner (Zeitslot) anzeigen
+                if (effectiveFields > 1 && match.round !== lastRenderedRound) {
+                    lastRenderedRound = match.round;
+                    const roundMatches = appState.matches.filter(m => m.round === match.round);
+                    const roundDivider = document.createElement('div');
+                    roundDivider.className = 'flex items-center gap-3 pt-2 first:pt-0 print-card';
+                    roundDivider.innerHTML = `
+                        <span class="px-3 py-1 rounded-xl bg-slate-800 text-white text-xs font-extrabold tracking-wide uppercase shrink-0">
+                            Runde ${match.round}
+                        </span>
+                        <div class="h-px bg-slate-300 flex-1"></div>
+                        <span class="text-[11px] font-semibold text-slate-500 shrink-0">
+                            ${roundMatches.length} ${roundMatches.length === 1 ? 'Spiel' : 'Spiele parallel'}
+                        </span>
+                    `;
+                    container.appendChild(roundDivider);
+                }
+
+                const homeTeam = appState.teams[match.home] || { name: `Mannschaft ${match.home}`, members: [] };
+                const awayTeam = appState.teams[match.away] || { name: `Mannschaft ${match.away}`, members: [] };
+                const homeColor = getTeamColor(match.home);
+                const awayColor = getTeamColor(match.away);
+                const fieldBadgeClass = getFieldBadgeClass(match.field);
+
+                const homeWon = scored && match.homeGoals > match.awayGoals;
+                const awayWon = scored && match.awayGoals > match.homeGoals;
+
+                const card = document.createElement('article');
+                card.className = `rounded-2xl border shadow-xs p-3.5 sm:p-4 transition print-card ${
+                    scored ? 'bg-slate-50/85 border-emerald-200' : 'bg-white border-slate-200'
+                }`;
+
+                card.innerHTML = `
+                    <!-- Meta-Kopfzeile -->
+                    <div class="flex items-center justify-between gap-2 pb-2 mb-1.5 border-b border-slate-100">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-extrabold tabular-nums">
+                                Spiel ${match.id} · Runde ${match.round}
+                            </span>
+                            ${effectiveFields > 1
+                                ? `<span class="px-2.5 py-0.5 rounded-lg border text-xs font-extrabold tabular-nums ${fieldBadgeClass}">Feld ${match.field}</span>`
+                                : ''
+                            }
+                            ${scored
+                                ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Gespielt</span>`
+                                : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">Offen</span>`
+                            }
+                        </div>
+
+                        <button type="button"
+                            onclick="clearMatchScore(${match.id})"
+                            title="Ergebnis dieses Spiels auf ungespielt zurücksetzen"
+                            aria-label="Ergebnis Spiel ${match.id} zurücksetzen"
+                            class="no-print w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center transition cursor-pointer ${
+                                scored || match.homeGoals !== null || match.awayGoals !== null
+                                    ? 'text-slate-500 hover:text-rose-600 hover:bg-rose-50'
+                                    : 'text-slate-300 pointer-events-none'
+                            }">
+                            ×
+                        </button>
+                    </div>
+<!-- ... existing code ... -->
+        function executeReset(resetEverything) {
+            if (resetEverything) {
+                appState = getDefaultState();
+            } else {
+                appState.matches = buildRoundRobinSchedule(appState.teamCount, appState.fieldCount);
+            }
+            activeFilter = 'all';
+            activeFieldFilter = 'all';
+            persistState();
+            syncControlsFromState();
+            renderRosterCards();
+            setMatchFilter('all');
+            renderStandings();
+            resetTimer();
+            closeResetModal();
+        }
+
+        function updateHeaderAndPrintMeta() {
+            const matchTotal = appState.matches.length;
+            const effectiveFields = getEffectiveFieldCount();
+            const totalRounds = appState.matches.reduce((max, m) => Math.max(max, m.round || 1), 1);
+            const fieldText = effectiveFields === 1 ? '1 Spielfeld' : `${effectiveFields} Spielfelder`;
+
+            const metaSummary = document.getElementById('headerMetaSummary');
+            if (metaSummary) {
+                metaSummary.textContent = `${fieldText} • ${appState.teamCount} Mannschaften • ${matchTotal} Begegnungen (${totalRounds} Runden) • Punkte: ${appState.pointSystem}`;
+            }
+
+            // Hinweis anzeigen, falls mehr Felder gewählt wurden als gleichzeitig Teams spielen können
+            const capacityNotice = document.getElementById('fieldCapacityNotice');
+            const capacityNoticeText = document.getElementById('fieldCapacityNoticeText');
+            const maxConcurrent = Math.max(1, Math.floor(appState.teamCount / 2));
+            if (capacityNotice && capacityNoticeText) {
+                if (appState.fieldCount > maxConcurrent) {
+                    capacityNotice.classList.remove('hidden');
+                    capacityNoticeText.textContent = `Hinweis: Bei ${appState.teamCount} Mannschaften können maximal ${maxConcurrent} ${maxConcurrent === 1 ? 'Feld' : 'Felder'} gleichzeitig bespielt werden. Der Spielplan nutzt daher ${maxConcurrent} ${maxConcurrent === 1 ? 'Feld' : 'Felder'} pro Runde.`;
+                } else {
+                    capacityNotice.classList.add('hidden');
+                }
+            }
+
+            const scheduleSubline = document.getElementById('scheduleSubline');
+            if (scheduleSubline) {
+                if (appState.teamCount === 6 && effectiveFields === 1) {
+                    scheduleSubline.textContent = '1 Spielfeld • Start mit 1:2, 3:4, 5:6 • Optimierte Reihenfolge ohne Doppelbelastung';
+                } else if (appState.teamCount === 6 && effectiveFields === 3) {
+                    scheduleSubline.textContent = '3 Spielfelder • 5 Runden à 3 Parallelspiele (Start Runde 1: Feld 1: 1:2, Feld 2: 3:4, Feld 3: 5:6)';
+                } else if (effectiveFields > 1) {
+                    scheduleSubline.textContent = `${effectiveFields} Spielfelder • ${totalRounds} Spielrunden ohne Mehrfachbelegung pro Runde`;
+                } else {
+                    scheduleSubline.textContent = `1 Spielfeld • ${matchTotal} Begegnungen • Optimierte Spielfolge`;
+                }
+            }
+
+            const standingsRule = document.getElementById('standingsRuleSubtitle');
+            if (standingsRule) {
+                standingsRule.textContent = appState.pointSystem === '3-1-0'
+                    ? '3 Pkt. Sieg • 1 Pkt. Remis • Sortierung: Punkte, Differenz, Tore+'
+                    : '2:0 Sieg • 1:1 Remis • Sortierung: Punkte, Differenz, Tore+';
+            }
+
+            const printTitle = document.getElementById('printTitle');
+            const printSub = document.getElementById('printSubtitle');
+            if (printTitle) printTitle.textContent = appState.title;
+            if (printSub) {
+                const now = new Date();
+                printSub.textContent = `${appState.teamCount} Mannschaften • ${fieldText} • ${matchTotal} Spiele (${totalRounds} Runden) • Punktesystem ${appState.pointSystem} • Ausdruck vom ${now.toLocaleDateString('de-DE')} um ${now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
+            }
+        }
+
+        function syncControlsFromState() {
+            const titleInput = document.getElementById('tournamentTitleInput');
+            if (titleInput) titleInput.value = appState.title;
+
+            const countSelect = document.getElementById('teamCountSelect');
+            if (countSelect) countSelect.value = String(appState.teamCount);
+
+            const fieldSelect = document.getElementById('fieldCountSelect');
+            if (fieldSelect) fieldSelect.value = String(appState.fieldCount);
+
+            const durInput = document.getElementById('durationMinutesInput');
+            if (durInput) durInput.value = appState.durationMinutes;
+<!-- ... existing code ... -->
