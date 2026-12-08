@@ -1,58 +1,1539 @@
-<!-- ... existing code ... -->
-                    <div class="min-w-0 flex-1">
-                        <input id="tournamentTitleInput" type="text"
-                            value="Turnierplan – Jeder gegen Jeden"
-                            aria-label="Turniertitel bearbeiten"
-                            class="w-full max-w-xl bg-transparent hover:bg-white/10 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-orange-400 rounded-lg px-2 py-0.5 text-base sm:text-lg font-extrabold tracking-tight text-white transition">
-                        <p id="headerMetaSummary" class="text-xs text-slate-400 px-2">
-                            1 Spielfeld • 6 Mannschaften • 15 Begegnungen • Punkte: 2:1:0
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turnierplaner All-in-One – 6 Turniermodi, Teams, Felder & Live-Tabellen</title>
+    <style>
+        /* ==========================================================================
+           1. DESIGN-TOKENS & BASIS (100 % EIGENSTÄNDIGES CSS OHNE EXTERNE SKRIPTE)
+           ========================================================================== */
+        :root {
+            --bg-page: #f1f5f9;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --bg-header: #0f172a;
+            --bg-header-card: #1e293b;
+            --border-header: #334155;
+            --text-main: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --border-medium: #cbd5e1;
+            --accent: #f97316;
+            --accent-hover: #ea580c;
+            --success-bg: #dcfce7;
+            --success-text: #166534;
+            --success-border: #bbf7d0;
+            --danger-bg: #fee2e2;
+            --danger-text: #991b1b;
+            --radius-sm: 0.5rem;
+            --radius-md: 0.75rem;
+            --radius-lg: 1rem;
+            --radius-pill: 9999px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.22);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button, input, select {
+            font-family: inherit;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ==========================================================================
+           2. HEADER, HALLENUHR & STEUERLEISTE
+           ========================================================================== */
+        .app-header {
+            background-color: var(--bg-header);
+            color: #ffffff;
+            border-bottom: 1px solid var(--border-header);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            box-shadow: var(--shadow-md);
+        }
+
+        .container {
+            max-width: 1460px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .header-inner {
+            padding: 0.75rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+
+        .header-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1 1 280px;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            width: 2.55rem;
+            height: 2.55rem;
+            border-radius: var(--radius-md);
+            background-color: var(--accent);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-weight: 900;
+        }
+
+        .title-box {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .title-input {
+            width: 100%;
+            max-width: 36rem;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            color: #ffffff;
+            font-size: 1.125rem;
+            font-weight: 800;
+            padding: 0.2rem 0.45rem;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+
+        .title-input:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .title-input:focus {
+            outline: none;
+            background-color: rgba(255, 255, 255, 0.14);
+            border-color: var(--accent);
+        }
+
+        .header-subtitle {
+            margin: 0.1rem 0 0 0;
+            padding: 0 0.45rem;
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Hallenuhr */
+        .timer-box {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            background-color: var(--bg-header-card);
+            border: 1px solid var(--border-header);
+            border-radius: var(--radius-md);
+            padding: 0.35rem 0.6rem;
+        }
+
+        .timer-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #94a3b8;
+        }
+
+        .timer-display {
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #ffffff;
+            background-color: #020617;
+            border: 1px solid var(--border-header);
+            border-radius: var(--radius-sm);
+            padding: 0.15rem 0.55rem;
+            min-width: 5.1rem;
+            text-align: center;
+        }
+
+        .timer-display.is-warning {
+            color: #fbbf24;
+            border-color: #f59e0b;
+        }
+
+        .timer-display.is-finished {
+            color: #f87171;
+            border-color: #ef4444;
+        }
+
+        .timer-minutes-input {
+            width: 3.1rem;
+            background-color: #0f172a;
+            border: 1px solid #475569;
+            border-radius: var(--radius-sm);
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.32rem 0.25rem;
+            text-align: center;
+        }
+
+        .timer-minutes-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        /* Steuerleiste */
+        .header-controls {
+            padding-top: 0.65rem;
+            border-top: 1px solid rgba(51, 65, 85, 0.85);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.55rem;
+        }
+
+        .controls-left {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .control-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background-color: var(--bg-header-card);
+            border: 1px solid var(--border-header);
+            border-radius: var(--radius-md);
+            padding: 0.35rem 0.6rem;
+        }
+
+        .control-pill-label {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        .dark-select {
+            background-color: #0f172a;
+            border: 1px solid #475569;
+            border-radius: var(--radius-sm);
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 800;
+            padding: 0.32rem 0.5rem;
+            cursor: pointer;
+            max-width: 100%;
+        }
+
+        .dark-select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background-color: var(--bg-header-card);
+            border: 1px solid var(--border-header);
+            border-radius: var(--radius-md);
+            padding: 0.42rem 0.7rem;
+            cursor: pointer;
+            user-select: none;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #e2e8f0;
+        }
+
+        .toggle-label input[type="checkbox"] {
+            width: 1rem;
+            height: 1rem;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.42rem 0.72rem;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s, transform 0.08s;
+            min-height: 2rem;
+            white-space: nowrap;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-step-dark {
+            width: 1.85rem;
+            height: 1.85rem;
+            padding: 0;
+            background-color: #334155;
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 900;
+        }
+
+        .btn-step-dark:hover {
+            background-color: #475569;
+        }
+
+        .btn-emerald {
+            background-color: #059669;
+            color: #ffffff;
+        }
+
+        .btn-emerald:hover {
+            background-color: #10b981;
+        }
+
+        .btn-orange {
+            background-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .btn-orange:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-slate-dark {
+            background-color: #334155;
+            border-color: #475569;
+            color: #f1f5f9;
+        }
+
+        .btn-slate-dark:hover {
+            background-color: #475569;
+        }
+
+        .btn-danger-dark {
+            background-color: #4c0519;
+            border-color: #881337;
+            color: #fecdd3;
+        }
+
+        .btn-danger-dark:hover {
+            background-color: #be123c;
+            color: #ffffff;
+        }
+
+        .btn-danger-solid {
+            background-color: #e11d48;
+            color: #ffffff;
+        }
+
+        .btn-danger-solid:hover {
+            background-color: #be123c;
+        }
+
+        .btn-amber-solid {
+            background-color: #d97706;
+            color: #ffffff;
+        }
+
+        .btn-amber-solid:hover {
+            background-color: #b45309;
+        }
+
+        .btn-light {
+            background-color: #f1f5f9;
+            border-color: var(--border-medium);
+            color: var(--text-main);
+        }
+
+        .btn-light:hover {
+            background-color: #e2e8f0;
+        }
+
+        .pts-switch {
+            display: inline-flex;
+            background-color: #0f172a;
+            border: 1px solid #475569;
+            border-radius: var(--radius-sm);
+            padding: 0.15rem;
+            gap: 0.15rem;
+        }
+
+        .pts-btn {
+            border: none;
+            border-radius: 0.35rem;
+            padding: 0.25rem 0.55rem;
+            font-size: 0.75rem;
+            font-weight: 800;
+            cursor: pointer;
+            background: transparent;
+            color: #cbd5e1;
+        }
+
+        .pts-btn.active {
+            background-color: var(--accent);
+            color: #ffffff;
+        }
+
+        /* Hinweisbanner */
+        .notice-banner {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            background-color: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            color: #fde68a;
+            border-radius: var(--radius-md);
+            padding: 0.45rem 0.75rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .notice-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 9999px;
+            background-color: #fbbf24;
+            color: #0f172a;
+            font-weight: 900;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        /* ==========================================================================
+           3. HAUPTLAYOUT (2 SPALTEN AUF DESKTOP / IPAD QUERFORMAT)
+           ========================================================================== */
+        .main-content {
+            padding-top: 1.25rem;
+            padding-bottom: 2.5rem;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        @media (min-width: 1024px) {
+            .main-grid {
+                grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+                gap: 1.5rem;
+            }
+            .right-column {
+                position: sticky;
+                top: 1rem;
+            }
+        }
+
+        .column-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-width: 0;
+        }
+
+        .card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-padded {
+            padding: 1rem;
+        }
+
+        /* ==========================================================================
+           4. SPIELPLAN, PHASEN & ERGEBNISEINGABE (LINKE SPALTE)
+           ========================================================================== */
+        .section-header-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .section-title-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title {
+            margin: 0;
+            font-size: 1.125rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .count-pill {
+            display: inline-block;
+            background-color: #dbeafe;
+            color: #1e40af;
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 0.2rem 0.65rem;
+            border-radius: var(--radius-pill);
+        }
+
+        .section-subline {
+            margin: 0.25rem 0 0 0;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .filter-group {
+            display: inline-flex;
+            background-color: var(--bg-page);
+            padding: 0.2rem;
+            border-radius: var(--radius-md);
+            gap: 0.2rem;
+        }
+
+        .filter-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.35rem 0.7rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        .filter-btn.active {
+            background-color: #ffffff;
+            color: var(--text-main);
+            font-weight: 800;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .field-filter-bar {
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .field-filter-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-right: 0.25rem;
+        }
+
+        .field-chip-btn {
+            border: 1px solid var(--border-medium);
+            background-color: var(--bg-subtle);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.3rem 0.65rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        .field-chip-btn.active {
+            background-color: var(--bg-header);
+            border-color: var(--bg-header);
+            color: #ffffff;
+        }
+
+        .matches-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        /* Phasen- & Runden-Trenner */
+        .phase-banner {
+            background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            border-radius: var(--radius-md);
+            padding: 0.6rem 0.9rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-top: 0.4rem;
+        }
+
+        .phase-banner:first-child {
+            margin-top: 0;
+        }
+
+        .phase-banner-title {
+            font-size: 0.9rem;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+        }
+
+        .phase-banner-sub {
+            font-size: 0.74rem;
+            color: #cbd5e1;
+        }
+
+        .round-divider {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding-top: 0.25rem;
+        }
+
+        .round-badge {
+            background-color: #334155;
+            color: #ffffff;
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 0.24rem 0.65rem;
+            border-radius: var(--radius-sm);
+            flex-shrink: 0;
+        }
+
+        .round-line {
+            height: 1px;
+            background-color: var(--border-medium);
+            flex: 1;
+        }
+
+        .round-info {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        /* Spielkarte */
+        .match-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 0.85rem 1rem;
+            box-shadow: var(--shadow-sm);
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+
+        .match-card.is-scored {
+            background-color: #f8fafc;
+            border-color: var(--success-border);
+        }
+
+        .match-card.is-ko {
+            border-left: 4px solid var(--accent);
+        }
+
+        .match-card.is-placement {
+            border-left: 4px solid #6366f1;
+        }
+
+        .match-card.is-pending {
+            opacity: 0.82;
+            background-color: #f8fafc;
+        }
+
+        .match-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding-bottom: 0.55rem;
+            margin-bottom: 0.45rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .match-meta-badges {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .match-num-badge {
+            background-color: var(--bg-header);
+            color: #ffffff;
+            font-size: 0.74rem;
+            font-weight: 800;
+            padding: 0.18rem 0.55rem;
+            border-radius: 0.45rem;
+        }
+
+        .match-label-badge {
+            background-color: #ffedd5;
+            color: #9a3412;
+            border: 1px solid #fed7aa;
+            font-size: 0.74rem;
+            font-weight: 800;
+            padding: 0.16rem 0.55rem;
+            border-radius: 0.45rem;
+        }
+
+        .match-label-badge.is-placement-badge {
+            background-color: #e0e7ff;
+            color: #3730a3;
+            border-color: #c7d2fe;
+        }
+
+        .field-badge {
+            font-size: 0.74rem;
+            font-weight: 800;
+            padding: 0.16rem 0.55rem;
+            border-radius: 0.45rem;
+            border: 1px solid transparent;
+        }
+
+        .group-pill-small {
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.15rem 0.5rem;
+            border-radius: 0.45rem;
+        }
+
+        .status-badge-played {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 0.16rem 0.55rem;
+            border-radius: var(--radius-pill);
+        }
+
+        .status-badge-open {
+            background-color: var(--bg-page);
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.16rem 0.55rem;
+            border-radius: var(--radius-pill);
+        }
+
+        .status-badge-bye {
+            background-color: #fef3c7;
+            color: #92400e;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 0.16rem 0.55rem;
+            border-radius: var(--radius-pill);
+        }
+
+        .clear-score-btn {
+            width: 1.75rem;
+            height: 1.75rem;
+            border: none;
+            border-radius: 0.45rem;
+            background: transparent;
+            color: #94a3b8;
+            font-size: 1rem;
+            font-weight: 900;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .clear-score-btn:hover {
+            background-color: var(--danger-bg);
+            color: var(--danger-text);
+        }
+
+        .clear-score-btn.is-disabled {
+            opacity: 0.25;
+            pointer-events: none;
+        }
+
+        .match-team-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.45rem 0;
+        }
+
+        .match-team-row + .match-team-row {
+            border-top: 1px solid var(--border-light);
+        }
+
+        .match-team-info {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.55rem;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .team-num-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 900;
+            padding: 0.2rem 0.48rem;
+            border-radius: 0.45rem;
+            flex-shrink: 0;
+            margin-top: 0.08rem;
+        }
+
+        .team-num-badge.is-placeholder {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+
+        .team-name-block {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .team-name-text {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1e293b;
+            word-break: break-word;
+            line-height: 1.3;
+        }
+
+        .team-name-text.is-winner {
+            font-weight: 900;
+            color: #020617;
+        }
+
+        .team-name-text.is-placeholder-text {
+            font-style: italic;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .team-members-inline {
+            margin-top: 0.15rem;
+            font-size: 0.73rem;
+            color: var(--text-muted);
+            line-height: 1.35;
+            word-break: break-word;
+        }
+
+        /* Tore-Eingabe-Steuerung */
+        .score-stepper {
+            display: inline-flex;
+            align-items: center;
+            background-color: var(--bg-page);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 0.22rem;
+            gap: 0.2rem;
+            flex-shrink: 0;
+        }
+
+        .score-stepper.is-locked {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .score-btn {
+            width: 2.2rem;
+            height: 2.2rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 1.15rem;
+            font-weight: 900;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            transition: transform 0.08s, background-color 0.12s;
+        }
+
+        .score-btn:active {
+            transform: scale(0.94);
+        }
+
+        .score-btn-minus {
+            background-color: #ffffff;
+            color: var(--text-main);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .score-btn-minus:hover {
+            background-color: #e2e8f0;
+        }
+
+        .score-btn-plus {
+            background-color: var(--bg-header);
+            color: #ffffff;
+        }
+
+        .score-btn-plus:hover {
+            background-color: #334155;
+        }
+
+        .score-input {
+            width: 2.9rem;
+            height: 2.2rem;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: var(--text-main);
+            -moz-appearance: textfield;
+        }
+
+        .score-input::-webkit-inner-spin-button,
+        .score-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .score-input:focus {
+            outline: none;
+            background-color: #ffffff;
+            border-color: var(--accent);
+        }
+
+        /* Unentschieden-Entscheidungsbox in K.o.-Spielen */
+        .tiebreaker-bar {
+            margin-top: 0.55rem;
+            padding: 0.55rem 0.7rem;
+            background-color: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: var(--radius-md);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .tiebreaker-label {
+            font-size: 0.76rem;
+            font-weight: 800;
+            color: #92400e;
+        }
+
+        .tiebreaker-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .tb-choice-btn {
+            border: 1px solid #d97706;
+            background-color: #ffffff;
+            color: #78350f;
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 0.3rem 0.65rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        .tb-choice-btn.is-selected {
+            background-color: #d97706;
+            color: #ffffff;
+        }
+
+        /* Schweizer System Aktionsbox */
+        .swiss-action-card {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border: 1px solid #93c5fd;
+            border-radius: var(--radius-lg);
+            padding: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        /* ==========================================================================
+           5. LIVE-TABELLEN, SIEGEREHRUNG & TEAMVERWALTUNG (RECHTE SPALTE)
+           ========================================================================== */
+        .standings-card {
+            overflow: hidden;
+        }
+
+        .standings-header {
+            background-color: var(--bg-header);
+            color: #ffffff;
+            padding: 0.85rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .standings-title {
+            margin: 0;
+            font-size: 1.02rem;
+            font-weight: 800;
+        }
+
+        .standings-subtitle {
+            margin: 0.15rem 0 0 0;
+            font-size: 0.72rem;
+            color: #cbd5e1;
+        }
+
+        .live-pill {
+            background-color: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #6ee7b7;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            padding: 0.2rem 0.55rem;
+            border-radius: var(--radius-sm);
+        }
+
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .standings-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.83rem;
+        }
+
+        .standings-table th {
+            background-color: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-muted);
+            font-size: 0.67rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 0.55rem 0.32rem;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .standings-table th.col-team {
+            text-align: left;
+            padding-left: 0.45rem;
+        }
+
+        .standings-table td {
+            padding: 0.55rem 0.32rem;
+            border-bottom: 1px solid var(--border-light);
+            text-align: center;
+            vertical-align: top;
+        }
+
+        .standings-table td.col-team {
+            text-align: left;
+            padding-left: 0.45rem;
+            min-width: 8.2rem;
+        }
+
+        .standings-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .standings-table tr.qualifies-row {
+            background-color: rgba(220, 252, 231, 0.42);
+        }
+
+        .standings-table tr.rank-1-row {
+            background-color: rgba(254, 243, 199, 0.48);
+        }
+
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 0.42rem;
+            font-size: 0.74rem;
+            font-weight: 800;
+            background-color: var(--bg-page);
+            color: var(--text-secondary);
+        }
+
+        .rank-badge.rank-1 { background-color: #fbbf24; color: #0f172a; font-weight: 900; }
+        .rank-badge.rank-2 { background-color: #cbd5e1; color: #0f172a; }
+        .rank-badge.rank-3 { background-color: #fed7aa; color: #7c2d12; }
+        .rank-badge.rank-qual { background-color: #86efac; color: #14532d; }
+
+        .table-team-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.42rem;
+        }
+
+        .table-team-badge {
+            font-size: 0.65rem;
+            font-weight: 900;
+            padding: 0.14rem 0.36rem;
+            border-radius: 0.35rem;
+            flex-shrink: 0;
+            margin-top: 0.1rem;
+        }
+
+        .table-team-name {
+            font-weight: 800;
+            color: var(--text-main);
+            word-break: break-word;
+            line-height: 1.3;
+        }
+
+        .table-team-members {
+            font-size: 0.68rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-top: 0.12rem;
+            word-break: break-word;
+        }
+
+        .diff-pos { color: #059669; font-weight: 800; }
+        .diff-neg { color: #e11d48; font-weight: 800; }
+        .diff-zero { color: var(--text-muted); font-weight: 700; }
+
+        .pts-pill {
+            display: inline-block;
+            background-color: var(--bg-header);
+            color: #ffffff;
+            font-size: 0.74rem;
+            font-weight: 800;
+            padding: 0.18rem 0.45rem;
+            border-radius: 0.42rem;
+            white-space: nowrap;
+        }
+
+        /* Abschlussrangliste / Siegerehrung */
+        .podium-list {
+            padding: 0.75rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .podium-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            padding: 0.55rem 0.75rem;
+            border-radius: var(--radius-md);
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-light);
+        }
+
+        .podium-row.is-gold {
+            background-color: #fef3c7;
+            border-color: #fcd34d;
+        }
+
+        .podium-row.is-silver {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .podium-row.is-bronze {
+            background-color: #ffedd5;
+            border-color: #fdba74;
+        }
+
+        /* Mannschafts- und Mitgliederverwaltung */
+        .roster-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .roster-title {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 800;
+        }
+
+        .roster-subtitle {
+            margin: 0.15rem 0 0 0;
+            font-size: 0.74rem;
+            color: var(--text-muted);
+        }
+
+        .roster-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+        }
+
+        .team-editor-card {
+            border: 1px solid var(--border-light);
+            background-color: var(--bg-subtle);
+            border-radius: var(--radius-md);
+            padding: 0.7rem;
+        }
+
+        .team-name-edit-row {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            background-color: #ffffff;
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-sm);
+            padding: 0.32rem 0.5rem;
+        }
+
+        .team-name-edit-row:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.18);
+        }
+
+        .team-name-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .team-name-input:focus {
+            outline: none;
+        }
+
+        .group-assign-select {
+            background-color: #f1f5f9;
+            border: 1px solid var(--border-medium);
+            border-radius: 0.4rem;
+            padding: 0.22rem 0.4rem;
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: var(--text-main);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .members-chips-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-top: 0.5rem;
+        }
+
+        .member-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.73rem;
+            font-weight: 700;
+            padding: 0.18rem 0.48rem;
+            border-radius: var(--radius-pill);
+            border: 1px solid transparent;
+        }
+
+        .member-remove-btn {
+            border: none;
+            background: transparent;
+            color: inherit;
+            font-size: 0.85rem;
+            font-weight: 900;
+            cursor: pointer;
+            padding: 0 0.15rem;
+            opacity: 0.75;
+        }
+
+        .member-remove-btn:hover {
+            opacity: 1;
+        }
+
+        .member-add-row {
+            display: flex;
+            gap: 0.4rem;
+            margin-top: 0.5rem;
+        }
+
+        .member-add-input {
+            flex: 1;
+            min-width: 0;
+            background-color: #ffffff;
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-sm);
+            padding: 0.36rem 0.55rem;
+            font-size: 0.78rem;
+            color: var(--text-main);
+        }
+
+        .member-add-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        /* ==========================================================================
+           6. EIGENE BESTÄTIGUNGS-MODALE
+           ========================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(15, 23, 42, 0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 50;
+        }
+
+        .modal-box {
+            background-color: #ffffff;
+            border-radius: var(--radius-lg);
+            max-width: 28rem;
+            width: 100%;
+            padding: 1.25rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-title {
+            margin: 0 0 0.45rem 0;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .modal-text {
+            margin: 0 0 1.1rem 0;
+            font-size: 0.86rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.5rem;
+        }
+
+        /* ==========================================================================
+           7. TEAM- & FELDFARBEN (16 MANNSCHAFTEN + 6 FELDER)
+           ========================================================================== */
+        .t-badge-1  { background-color: #2563eb; color: #ffffff; }
+        .t-badge-2  { background-color: #e11d48; color: #ffffff; }
+        .t-badge-3  { background-color: #059669; color: #ffffff; }
+        .t-badge-4  { background-color: #f59e0b; color: #0f172a; }
+        .t-badge-5  { background-color: #7c3aed; color: #ffffff; }
+        .t-badge-6  { background-color: #0891b2; color: #ffffff; }
+        .t-badge-7  { background-color: #ea580c; color: #ffffff; }
+        .t-badge-8  { background-color: #0d9488; color: #ffffff; }
+        .t-badge-9  { background-color: #4f46e5; color: #ffffff; }
+        .t-badge-10 { background-color: #c026d3; color: #ffffff; }
+        .t-badge-11 { background-color: #65a30d; color: #ffffff; }
+        .t-badge-12 { background-color: #334155; color: #ffffff; }
+        .t-badge-13 { background-color: #dc2626; color: #ffffff; }
+        .t-badge-14 { background-color: #0284c7; color: #ffffff; }
+        .t-badge-15 { background-color: #9333ea; color: #ffffff; }
+        .t-badge-16 { background-color: #15803d; color: #ffffff; }
+
+        .t-chip-1  { background-color: #dbeafe; color: #1e3a8a; border-color: #bfdbfe; }
+        .t-chip-2  { background-color: #ffe4e6; color: #881337; border-color: #fecdd3; }
+        .t-chip-3  { background-color: #d1fae5; color: #064e3b; border-color: #a7f3d0; }
+        .t-chip-4  { background-color: #fef3c7; color: #78350f; border-color: #fde68a; }
+        .t-chip-5  { background-color: #ede9fe; color: #4c1d95; border-color: #ddd6fe; }
+        .t-chip-6  { background-color: #cffafe; color: #164e63; border-color: #a5f3fc; }
+        .t-chip-7  { background-color: #ffedd5; color: #7c2d12; border-color: #fed7aa; }
+        .t-chip-8  { background-color: #ccfbf1; color: #134e4a; border-color: #99f6e4; }
+        .t-chip-9  { background-color: #e0e7ff; color: #312e81; border-color: #c7d2fe; }
+        .t-chip-10 { background-color: #fae8ff; color: #701a75; border-color: #f5d0fe; }
+        .t-chip-11 { background-color: #ecfccb; color: #365314; border-color: #d9f99d; }
+        .t-chip-12 { background-color: #e2e8f0; color: #0f172a; border-color: #cbd5e1; }
+        .t-chip-13 { background-color: #fee2e2; color: #7f1d1d; border-color: #fecaca; }
+        .t-chip-14 { background-color: #e0f2fe; color: #0c4a6e; border-color: #bae6fd; }
+        .t-chip-15 { background-color: #f3e8ff; color: #581c87; border-color: #e9d5ff; }
+        .t-chip-16 { background-color: #dcfce7; color: #14532d; border-color: #bbf7d0; }
+
+        .f-badge-1 { background-color: #e0f2fe; color: #0c4a6e; border-color: #7dd3fc; }
+        .f-badge-2 { background-color: #fef3c7; color: #78350f; border-color: #fcd34d; }
+        .f-badge-3 { background-color: #d1fae5; color: #064e3b; border-color: #6ee7b7; }
+        .f-badge-4 { background-color: #f3e8ff; color: #581c87; border-color: #d8b4fe; }
+        .f-badge-5 { background-color: #ffe4e6; color: #881337; border-color: #fda4af; }
+        .f-badge-6 { background-color: #ccfbf1; color: #134e4a; border-color: #5eead4; }
+
+        /* ==========================================================================
+           8. DRUCKANSICHT (@MEDIA PRINT)
+           ========================================================================== */
+        .print-header {
+            display: none;
+        }
+
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-header {
+                display: block !important;
+                border-bottom: 2px solid #0f172a;
+                padding-bottom: 0.5rem;
+                margin-bottom: 1rem;
+            }
+            .main-grid {
+                display: block !important;
+            }
+            .right-column {
+                position: static !important;
+                margin-top: 1.5rem;
+            }
+            .card, .match-card {
+                box-shadow: none !important;
+                border: 1px solid #94a3b8 !important;
+                break-inside: avoid;
+                margin-bottom: 0.65rem;
+            }
+            .score-stepper {
+                border: none !important;
+                background: transparent !important;
+            }
+            .score-input {
+                font-weight: 900 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======================================================================
+         KOPFBEREICH & TURNIERSTEUERUNG
+         ====================================================================== -->
+    <header class="app-header no-print">
+        <div class="container header-inner">
+            <!-- Obere Zeile: Titel, Hallenuhr, Drucken & Reset -->
+            <div class="header-top">
+                <div class="brand-group">
+                    <div class="brand-icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 3a14.5 14.5 0 0 0 0 18"/>
+                            <path d="M3 12a14.5 14.5 0 0 1 18 0"/>
+                        </svg>
+                    </div>
+                    <div class="title-box">
+                        <input id="tournamentTitleInput" class="title-input" type="text"
+                            value="Hallenturnier – Turnierplaner"
+                            aria-label="Turniertitel bearbeiten">
+                        <p id="headerMetaSummary" class="header-subtitle">
+                            Jeder gegen Jeden • 6 Mannschaften • 1 Spielfeld • Punkte: 2:1:0
                         </p>
                     </div>
                 </div>
-<!-- ... existing code ... -->
-            <!-- Untere Reihe: Teamanzahl (3-12), Feldanzahl (1-6), Punktesystem, Mitglieder-Toggle -->
-            <div class="pt-2.5 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                    <!-- Anzahl der Mannschaften -->
-                    <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
-                        <span class="text-xs font-bold text-slate-300">Mannschaften:</span>
-                        <button type="button" onclick="requestTeamCountChange(appState.teamCount - 1)"
-                            aria-label="Eine Mannschaft weniger"
-                            class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-black text-sm flex items-center justify-center cursor-pointer">
-                            −
-                        </button>
-                        <select id="teamCountSelect" onchange="requestTeamCountChange(parseInt(this.value, 10))"
-                            aria-label="Anzahl der Mannschaften wählen"
-                            class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-xs font-extrabold text-white tabular-nums focus:outline-none focus:border-orange-400 cursor-pointer">
-                            <option value="3">3 Teams (3 Spiele)</option>
-                            <option value="4">4 Teams (6 Spiele)</option>
-                            <option value="5">5 Teams (10 Spiele)</option>
-                            <option value="6" selected>6 Teams (15 Spiele)</option>
-                            <option value="7">7 Teams (21 Spiele)</option>
-                            <option value="8">8 Teams (28 Spiele)</option>
-                            <option value="9">9 Teams (36 Spiele)</option>
-                            <option value="10">10 Teams (45 Spiele)</option>
-                            <option value="11">11 Teams (55 Spiele)</option>
-                            <option value="12">12 Teams (66 Spiele)</option>
-                        </select>
-                        <button type="button" onclick="requestTeamCountChange(appState.teamCount + 1)"
-                            aria-label="Eine Mannschaft mehr"
-                            class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-black text-sm flex items-center justify-center cursor-pointer">
-                            +
-                        </button>
+
+                <div class="header-actions">
+                    <!-- Hallenuhr -->
+                    <div class="timer-box">
+                        <span class="timer-label">Hallenuhr:</span>
+                        <div id="timerDisplay" class="timer-display tabular-nums">10:00</div>
+                        <input id="durationMinutesInput" class="timer-minutes-input tabular-nums"
+                            type="number" min="1" max="90" value="10" aria-label="Spielzeit in Minuten">
+                        <span style="font-size:0.72rem;color:#94a3b8;">Min.</span>
+                        <button id="timerToggleBtn" type="button" class="btn btn-emerald" onclick="toggleTimer()">Start</button>
+                        <button type="button" class="btn btn-slate-dark" onclick="resetTimer()" title="Uhr zurücksetzen">↺</button>
                     </div>
 
-                    <!-- Anzahl der Spielfelder (1-6) -->
-                    <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
-                        <span class="text-xs font-bold text-slate-300">Felder:</span>
-                        <button type="button" onclick="changeFieldCount(appState.fieldCount - 1)"
-                            aria-label="Ein Spielfeld weniger"
-                            class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-black text-sm flex items-center justify-center cursor-pointer">
-                            −
-                        </button>
-                        <select id="fieldCountSelect" onchange="changeFieldCount(parseInt(this.value, 10))"
-                            aria-label="Anzahl der Spielfelder wählen"
-                            class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-xs font-extrabold text-white tabular-nums focus:outline-none focus:border-orange-400 cursor-pointer">
+                    <button type="button" class="btn btn-slate-dark" onclick="window.print()">Drucken</button>
+                    <button type="button" class="btn btn-danger-dark" onclick="openResetModal()">Zurücksetzen</button>
+                </div>
+            </div>
+
+            <!-- Untere Zeile: Modus, Teams, Felder, Gruppen/Schweizer-Optionen, Punkte, Mitglieder -->
+            <div class="header-controls">
+                <div class="controls-left">
+                    <!-- Turniermodus -->
+                    <div class="control-pill">
+                        <span class="control-pill-label">Modus:</span>
+                        <select id="tournamentModeSelect" class="dark-select" onchange="requestStructureChange('mode', this.value)" aria-label="Turniermodus wählen">
+                            <option value="round-robin">1. Jeder gegen Jeden (Einfachrunde)</option>
+                            <option value="double-round-robin">2. Jeder gegen Jeden (Hin- &amp; Rückrunde)</option>
+                            <option value="groups-ko">3. Vorrunde (Gruppen) + K.o.-Runde</option>
+                            <option value="groups-ko-placement">4. Vorrunde + K.o. &amp; Platzierungsspiele</option>
+                            <option value="knockout">5. Reines K.o.-System (Pokalbaum)</option>
+                            <option value="swiss">6. Schweizer System</option>
+                        </select>
+                    </div>
+
+                    <!-- Anzahl der Mannschaften -->
+                    <div class="control-pill">
+                        <span class="control-pill-label">Teams:</span>
+                        <button type="button" class="btn btn-step-dark" onclick="requestStructureChange('teamCount', appState.teamCount - 1)" aria-label="Eine Mannschaft weniger">−</button>
+                        <select id="teamCountSelect" class="dark-select tabular-nums" onchange="requestStructureChange('teamCount', parseInt(this.value, 10))" aria-label="Anzahl der Mannschaften"></select>
+                        <button type="button" class="btn btn-step-dark" onclick="requestStructureChange('teamCount', appState.teamCount + 1)" aria-label="Eine Mannschaft mehr">+</button>
+                    </div>
+
+                    <!-- Anzahl der Spielfelder -->
+                    <div class="control-pill">
+                        <span class="control-pill-label">Felder:</span>
+                        <button type="button" class="btn btn-step-dark" onclick="changeFieldCount(appState.fieldCount - 1)" aria-label="Ein Spielfeld weniger">−</button>
+                        <select id="fieldCountSelect" class="dark-select tabular-nums" onchange="changeFieldCount(parseInt(this.value, 10))" aria-label="Anzahl der Spielfelder">
                             <option value="1" selected>1 Feld</option>
                             <option value="2">2 Felder</option>
                             <option value="3">3 Felder</option>
@@ -60,166 +1541,243 @@
                             <option value="5">5 Felder</option>
                             <option value="6">6 Felder</option>
                         </select>
-                        <button type="button" onclick="changeFieldCount(appState.fieldCount + 1)"
-                            aria-label="Ein Spielfeld mehr"
-                            class="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-black text-sm flex items-center justify-center cursor-pointer">
-                            +
-                        </button>
+                        <button type="button" class="btn btn-step-dark" onclick="changeFieldCount(appState.fieldCount + 1)" aria-label="Ein Spielfeld mehr">+</button>
                     </div>
 
-                    <!-- Punktesystem Umschalter -->
-                    <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
-                        <span class="text-xs font-bold text-slate-300">Punkte:</span>
-                        <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700">
-                            <button type="button" id="ptsBtn-2" onclick="setPointSystem('2-1-0')"
-                                class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-orange-500 text-white transition cursor-pointer">
-                                2:1:0
-                            </button>
-                            <button type="button" id="ptsBtn-3" onclick="setPointSystem('3-1-0')"
-                                class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">
-                                3:1:0
-                            </button>
+                    <!-- Gruppenanzahl (nur bei Gruppenmodi ab 8 Teams) -->
+                    <div id="groupCountControl" class="control-pill hidden">
+                        <span class="control-pill-label">Gruppen:</span>
+                        <select id="groupCountSelect" class="dark-select" onchange="requestStructureChange('groupCount', parseInt(this.value, 10))" aria-label="Anzahl der Gruppen">
+                            <option value="2">2 Gruppen (A, B)</option>
+                            <option value="4">4 Gruppen (A–D)</option>
+                        </select>
+                    </div>
+
+                    <!-- Rundenanzahl (nur bei Schweizer System) -->
+                    <div id="swissRoundsControl" class="control-pill hidden">
+                        <span class="control-pill-label">Runden:</span>
+                        <select id="swissRoundsSelect" class="dark-select tabular-nums" onchange="changeSwissTotalRounds(parseInt(this.value, 10))" aria-label="Rundenanzahl Schweizer System">
+                            <option value="3">3 Runden</option>
+                            <option value="4">4 Runden</option>
+                            <option value="5" selected>5 Runden</option>
+                            <option value="6">6 Runden</option>
+                            <option value="7">7 Runden</option>
+                            <option value="8">8 Runden</option>
+                        </select>
+                    </div>
+
+                    <!-- Punktesystem -->
+                    <div id="pointSystemControl" class="control-pill">
+                        <span class="control-pill-label">Punkte:</span>
+                        <div class="pts-switch">
+                            <button type="button" id="ptsBtn-2" class="pts-btn active" onclick="setPointSystem('2-1-0')">2:1:0</button>
+                            <button type="button" id="ptsBtn-3" class="pts-btn" onclick="setPointSystem('3-1-0')">3:1:0</button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Anzeige-Toggle für Teammitglieder -->
-                <label class="inline-flex items-center gap-2.5 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl cursor-pointer select-none hover:bg-slate-800 transition">
-                    <input id="showMembersToggle" type="checkbox" checked onchange="toggleShowMembers(this.checked)"
-                        class="w-4 h-4 rounded accent-orange-500 cursor-pointer">
-                    <span class="text-xs font-bold text-slate-200">Teammitglieder in Spielplan & Tabelle anzeigen</span>
+                <label class="toggle-label">
+                    <input id="showMembersToggle" type="checkbox" checked onchange="toggleShowMembers(this.checked)">
+                    <span>Teammitglieder anzeigen</span>
                 </label>
             </div>
 
-            <!-- Hinweisbanner bei überzähliger Feldanzahl -->
-            <div id="fieldCapacityNotice" class="hidden rounded-xl bg-amber-500/15 border border-amber-400/40 px-3 py-2 text-xs text-amber-200 flex items-center gap-2">
-                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-slate-950 font-black shrink-0">i</span>
-                <span id="fieldCapacityNoticeText"></span>
+            <!-- Hinweisbanner (z. B. Feldanzahl oder Mindestteamzahl bei Gruppen) -->
+            <div id="infoNoticeBanner" class="notice-banner hidden">
+                <span class="notice-icon">i</span>
+                <span id="infoNoticeText"></span>
             </div>
         </div>
     </header>
-<!-- ... existing code ... -->
-            <!-- LINKE SPALTE: Spielplan & Direkte Ergebniseingabe -->
-            <section class="space-y-4 min-w-0">
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 print-card">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
+
+    <!-- Druck-Kopfzeile -->
+    <div class="container print-header">
+        <h1 id="printTitle" style="margin:0;font-size:1.4rem;font-weight:900;">Hallenturnier – Turnierplaner</h1>
+        <p id="printSubtitle" style="margin:0.2rem 0 0 0;font-size:0.78rem;color:#475569;"></p>
+    </div>
+
+    <!-- ======================================================================
+         HAUPTBEREICH (LINKS: SPIELPLAN | RECHTS: TABELLEN & TEAMMITGLIEDER)
+         ====================================================================== -->
+    <main class="container main-content">
+        <div class="main-grid">
+
+            <!-- LINKE SPALTE: Spielplan & Ergebniseingabe -->
+            <section class="column-stack">
+                <div class="card card-padded">
+                    <div class="section-header-top">
                         <div>
-                            <div class="flex items-center gap-2.5">
-                                <h2 class="text-lg font-extrabold text-slate-900">Spielplan & Ergebniseingabe</h2>
-                                <span id="playedCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 tabular-nums">
-                                    0 / 15 gespielt
-                                </span>
+                            <div class="section-title-row">
+                                <h2 class="section-title">Spielplan &amp; Ergebniseingabe</h2>
+                                <span id="playedCountBadge" class="count-pill tabular-nums">0 / 15 gespielt</span>
                             </div>
-                            <p id="scheduleSubline" class="text-xs text-slate-500 mt-0.5">
-                                1 Spielfeld • Optimierte Reihenfolge ohne direkte Doppelbelastung
+                            <p id="scheduleSubline" class="section-subline">
+                                1 Spielfeld • Start mit 1:2, 3:4, 5:6 • Optimierte Reihenfolge ohne Doppelbelastung
                             </p>
                         </div>
 
-                        <!-- Status-Filter-Tabs -->
-                        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl no-print">
-                            <button type="button" id="filterBtn-all" onclick="setMatchFilter('all')"
-                                class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer">
-                                Alle (15)
-                            </button>
-                            <button type="button" id="filterBtn-open" onclick="setMatchFilter('open')"
-                                class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-                                Offen
-                            </button>
-                            <button type="button" id="filterBtn-played" onclick="setMatchFilter('played')"
-                                class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-                                Gespielt
-                            </button>
+                        <div class="filter-group no-print">
+                            <button type="button" id="filterBtn-all" class="filter-btn active" onclick="setMatchFilter('all')">Alle (15)</button>
+                            <button type="button" id="filterBtn-open" class="filter-btn" onclick="setMatchFilter('open')">Offen</button>
+                            <button type="button" id="filterBtn-played" class="filter-btn" onclick="setMatchFilter('played')">Gespielt</button>
                         </div>
                     </div>
 
-                    <!-- Feld-Filterleiste (erscheint automatisch bei >= 2 Feldern) -->
-                    <div id="fieldFilterBar" class="hidden pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5 no-print"></div>
+                    <div id="fieldFilterBar" class="field-filter-bar hidden no-print"></div>
                 </div>
 
-                <!-- Spielkarten -->
-                <div id="matchesContainer" class="space-y-3"></div>
+                <!-- Container für Spiele & Schweizer-Runden-Button -->
+                <div id="matchesContainer" class="matches-list"></div>
             </section>
-<!-- ... existing code ... -->
+
+            <!-- RECHTE SPALTE: Live-Tabellen, Abschlussrangliste & Teamverwaltung -->
+            <aside class="column-stack right-column">
+                <!-- Dynamischer Bereich für Gesamttabelle / Gruppentabellen / Siegerehrung -->
+                <div id="standingsArea" class="column-stack"></div>
+
+                <!-- Mannschaften & Teammitglieder -->
+                <div class="card card-padded no-print">
+                    <div class="roster-header">
+                        <div>
+                            <h3 class="roster-title">Mannschaften &amp; Teammitglieder</h3>
+                            <p class="roster-subtitle">Teamnamen ändern &amp; Spieler hinzufügen (mit Enter oder Komma).</p>
+                        </div>
+                        <button type="button" id="shuffleActionBtn" class="btn btn-light hidden" onclick="requestShuffleAction()">
+                            Neu auslosen
+                        </button>
+                    </div>
+                    <div id="rosterContainer" class="roster-grid"></div>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- ======================================================================
+         EIGENE BESTÄTIGUNGS-MODALE (OHNE WINDOW.CONFIRM / ALERT)
+         ====================================================================== -->
+    <div id="structureChangeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <h3 class="modal-title">Turnierplan neu berechnen?</h3>
+            <p id="structureChangeModalText" class="modal-text">
+                Es sind bereits Spielstände eingetragen. Durch diese Änderung wird der Spielplan neu aufgebaut und bisherige Ergebnisse werden gelöscht. Mannschaftsnamen und Teammitglieder bleiben erhalten.
+            </p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="cancelStructureChange()">Abbrechen</button>
+                <button type="button" class="btn btn-orange" onclick="confirmStructureChange()">Neu erstellen</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="resetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <h3 class="modal-title">Turnier zurücksetzen</h3>
+            <p class="modal-text">
+                Möchtest du nur die eingetragenen Spielstände löschen (Mannschaftsnamen und Teammitglieder bleiben erhalten) oder das gesamte Turnier auf Standardwerte zurücksetzen?
+            </p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-light" onclick="closeResetModal()">Abbrechen</button>
+                <button type="button" class="btn btn-amber-solid" onclick="executeReset(false)">Nur Spielstände löschen</button>
+                <button type="button" class="btn btn-danger-solid" onclick="executeReset(true)">Alles zurücksetzen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         VANILLA JAVASCRIPT LOGIK (ALLE 6 TURNIERMODI)
+         ====================================================================== -->
     <script>
-        // Storage-Key mit Versionskennung
-        const STORAGE_KEY = 'flex_round_robin_tournament_v2';
+        const STORAGE_KEY = 'turnierplaner_komplett_all_modes_v1';
+        const GROUP_NAMES = ['A', 'B', 'C', 'D'];
 
-        // 12 eindeutig unterscheidbare Teamfarben (sicherer Zugriff über Modulo)
-        const TEAM_COLORS = [
-            { badge: 'bg-blue-600 text-white',       border: 'border-blue-200',    softBg: 'bg-blue-50/60',    chip: 'bg-blue-100 text-blue-900 border-blue-200' },
-            { badge: 'bg-rose-600 text-white',       border: 'border-rose-200',    softBg: 'bg-rose-50/60',    chip: 'bg-rose-100 text-rose-900 border-rose-200' },
-            { badge: 'bg-emerald-600 text-white',    border: 'border-emerald-200', softBg: 'bg-emerald-50/60', chip: 'bg-emerald-100 text-emerald-900 border-emerald-200' },
-            { badge: 'bg-amber-500 text-slate-950',  border: 'border-amber-200',   softBg: 'bg-amber-50/60',   chip: 'bg-amber-100 text-amber-950 border-amber-200' },
-            { badge: 'bg-violet-600 text-white',     border: 'border-violet-200',  softBg: 'bg-violet-50/60',  chip: 'bg-violet-100 text-violet-900 border-violet-200' },
-            { badge: 'bg-cyan-600 text-white',       border: 'border-cyan-200',    softBg: 'bg-cyan-50/60',    chip: 'bg-cyan-100 text-cyan-900 border-cyan-200' },
-            { badge: 'bg-orange-600 text-white',     border: 'border-orange-200',  softBg: 'bg-orange-50/60',  chip: 'bg-orange-100 text-orange-900 border-orange-200' },
-            { badge: 'bg-teal-600 text-white',       border: 'border-teal-200',    softBg: 'bg-teal-50/60',    chip: 'bg-teal-100 text-teal-900 border-teal-200' },
-            { badge: 'bg-indigo-600 text-white',     border: 'border-indigo-200',  softBg: 'bg-indigo-50/60',  chip: 'bg-indigo-100 text-indigo-900 border-indigo-200' },
-            { badge: 'bg-fuchsia-600 text-white',    border: 'border-fuchsia-200', softBg: 'bg-fuchsia-50/60', chip: 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-200' },
-            { badge: 'bg-lime-600 text-white',       border: 'border-lime-200',    softBg: 'bg-lime-50/60',    chip: 'bg-lime-100 text-lime-900 border-lime-200' },
-            { badge: 'bg-slate-700 text-white',      border: 'border-slate-300',   softBg: 'bg-slate-100/80',  chip: 'bg-slate-200 text-slate-900 border-slate-300' }
-        ];
+        const MODE_LABELS = {
+            'round-robin': 'Jeder gegen Jeden (Einfachrunde)',
+            'double-round-robin': 'Jeder gegen Jeden (Hin- & Rückrunde)',
+            'groups-ko': 'Vorrunde (Gruppen) + K.o.-Runde',
+            'groups-ko-placement': 'Vorrunde + K.o. & Platzierungsspiele',
+            'knockout': 'Reines K.o.-System (Pokalbaum)',
+            'swiss': 'Schweizer System'
+        };
 
-        // Kennfarben für Spielfelder 1 bis 6
-        const FIELD_COLORS = [
-            'bg-sky-100 text-sky-900 border-sky-300',
-            'bg-amber-100 text-amber-950 border-amber-300',
-            'bg-emerald-100 text-emerald-950 border-emerald-300',
-            'bg-purple-100 text-purple-950 border-purple-300',
-            'bg-rose-100 text-rose-950 border-rose-300',
-            'bg-teal-100 text-teal-950 border-teal-300'
-        ];
+        function getTeamBadgeClass(teamId) {
+            const idx = ((Math.max(1, Number(teamId) || 1) - 1) % 16) + 1;
+            return `t-badge-${idx}`;
+        }
 
-        function getTeamColor(teamId) {
-            const idx = Math.max(0, (Number(teamId) || 1) - 1);
-            return TEAM_COLORS[idx % TEAM_COLORS.length];
+        function getTeamChipClass(teamId) {
+            const idx = ((Math.max(1, Number(teamId) || 1) - 1) % 16) + 1;
+            return `t-chip-${idx}`;
         }
 
         function getFieldBadgeClass(fieldNumber) {
-            const idx = Math.max(0, (Number(fieldNumber) || 1) - 1);
-            return FIELD_COLORS[idx % FIELD_COLORS.length];
+            const idx = ((Math.max(1, Number(fieldNumber) || 1) - 1) % 6) + 1;
+            return `f-badge-${idx}`;
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
         }
 
         function buildPairKey(t1, t2) {
-            const a = Math.min(t1, t2);
-            const b = Math.max(t1, t2);
-            return `${a}-${b}`;
+            return `${Math.min(t1, t2)}-${Math.max(t1, t2)}`;
         }
 
-        /**
-         * Erzeugt den optimalen Spielplan (Jeder gegen Jeden) für N = 3..12 Teams und F = 1..6 Felder.
-         * - Garantiert, dass keine Mannschaft in derselben Spielrunde gleichzeitig auf zwei Feldern spielt.
-         * - Minimiert direkte Doppelbelastungen über aufeinanderfolgende Runden hinweg.
-         * - Für 6 Teams startet Runde 1 exakt mit 1:2, 3:4, 5:6 (auf 1 Feld sequenziell, auf >=2 Feldern parallel verteilt).
-         * - Übernimmt optional bestehende Spielstände anhand der Team-Paarung (existingMatches).
-         */
-        function buildRoundRobinSchedule(teamCount, fieldCount = 1, existingMatches = []) {
-            const n = Math.max(3, Math.min(12, Number(teamCount) || 6));
-            const requestedFields = Math.max(1, Math.min(6, Number(fieldCount) || 1));
-            const maxConcurrentMatches = Math.max(1, Math.floor(n / 2));
-            const activeFields = Math.min(requestedFields, maxConcurrentMatches);
-
-            // Bestehende Ergebnisse nach Paarung ("a-b") sichern
-            const savedScores = new Map();
-            if (Array.isArray(existingMatches)) {
-                existingMatches.forEach(m => {
-                    if (m && typeof m.home === 'number' && typeof m.away === 'number') {
-                        const key = buildPairKey(m.home, m.away);
-                        savedScores.set(key, {
-                            home: m.home,
-                            away: m.away,
-                            homeGoals: typeof m.homeGoals === 'number' && Number.isFinite(m.homeGoals) ? m.homeGoals : null,
-                            awayGoals: typeof m.awayGoals === 'number' && Number.isFinite(m.awayGoals) ? m.awayGoals : null
-                        });
-                    }
-                });
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = copy[i];
+                copy[i] = copy[j];
+                copy[j] = tmp;
             }
+            return copy;
+        }
 
-            // Alle natürlichen Runden-Blöcke (je max. floor(n/2) disjunkte Paarungen) erzeugen
-            let roundBlocks = [];
+        function createDefaultTeams(existingTeams = {}) {
+            const teams = {};
+            for (let id = 1; id <= 16; id++) {
+                const prev = existingTeams && existingTeams[id];
+                const name = prev && typeof prev.name === 'string' && prev.name.trim()
+                    ? prev.name.trim()
+                    : `Mannschaft ${id}`;
+                const members = prev && Array.isArray(prev.members)
+                    ? prev.members.filter(m => typeof m === 'string' && m.trim()).map(m => m.trim())
+                    : [];
+                const group = prev && typeof prev.group === 'number' ? prev.group : ((id - 1) % 2);
+                teams[id] = { name, members, group };
+            }
+            return teams;
+        }
 
-            if (n === 6) {
-                roundBlocks = [
+        function assignBalancedGroups(teams, teamCount, groupCount, randomize = false) {
+            const ids = [];
+            for (let i = 1; i <= teamCount; i++) ids.push(i);
+            const ordered = randomize ? shuffleArray(ids) : ids;
+            ordered.forEach((teamId, idx) => {
+                if (teams[teamId]) {
+                    teams[teamId].group = idx % groupCount;
+                }
+            });
+        }
+
+        // ======================================================================
+        // ROUND-ROBIN-GENERATOR (EINFACH- & DOPPELRUNDE FÜR BELIEBIGE TEAMIDS)
+        // ======================================================================
+        function generateCircleRounds(teamIds, doubleRound = false) {
+            const list = teamIds.slice();
+            if (list.length < 2) return [];
+
+            // Sonderfall 6 Teams (IDs 1..6): Start exakt mit 1:2, 3:4, 5:6
+            const isStandardSix = list.length === 6 && list.every((v, i) => v === i + 1);
+            let blocks = [];
+
+            if (isStandardSix) {
+                blocks = [
                     [{ home: 1, away: 2 }, { home: 3, away: 4 }, { home: 5, away: 6 }],
                     [{ home: 1, away: 3 }, { home: 2, away: 5 }, { home: 4, away: 6 }],
                     [{ home: 1, away: 5 }, { home: 2, away: 4 }, { home: 3, away: 6 }],
@@ -227,126 +1785,104 @@
                     [{ home: 1, away: 6 }, { home: 2, away: 3 }, { home: 4, away: 5 }]
                 ];
             } else {
-                const participants = [];
-                for (let i = 1; i <= n; i++) participants.push(i);
-                if (n % 2 !== 0) participants.push(null); // Freilos bei ungerader Anzahl
-
+                const participants = list.slice();
+                if (participants.length % 2 !== 0) participants.push(null);
                 const total = participants.length;
-                const totalNaturalRounds = total - 1;
+                const rounds = total - 1;
                 const half = total / 2;
                 const rotating = participants.slice(1);
 
-                for (let r = 0; r < totalNaturalRounds; r++) {
+                for (let r = 0; r < rounds; r++) {
                     const circle = [participants[0], ...rotating];
                     const block = [];
                     for (let i = 0; i < half; i++) {
                         const t1 = circle[i];
                         const t2 = circle[total - 1 - i];
                         if (t1 !== null && t2 !== null) {
-                            block.push({
-                                home: Math.min(t1, t2),
-                                away: Math.max(t1, t2)
-                            });
+                            block.push({ home: t1, away: t2 });
                         }
                     }
-                    roundBlocks.push(block);
+                    blocks.push(block);
                     rotating.unshift(rotating.pop());
                 }
             }
 
-            let scheduledRaw = [];
+            if (doubleRound) {
+                const secondLeg = blocks.map(block =>
+                    block.map(pair => ({ home: pair.away, away: pair.home }))
+                );
+                blocks = blocks.concat(secondLeg);
+            }
+
+            return blocks;
+        }
+
+        /**
+         * Plant Paarungs-Blöcke auf 1..6 Spielfelder ohne Mehrfachbelegung pro Runde
+         * und mit minimaler Doppelbelastung.
+         */
+        function schedulePairsOnFields(roundBlocks, fieldCount, metaBase = {}) {
+            const requestedFields = Math.max(1, Math.min(6, Number(fieldCount) || 1));
+            const allPairs = [];
+            const teamSet = new Set();
+
+            roundBlocks.forEach((block, rIdx) => {
+                block.forEach(pair => {
+                    allPairs.push({
+                        naturalRound: rIdx + 1,
+                        home: pair.home,
+                        away: pair.away,
+                        groupIndex: typeof pair.groupIndex === 'number' ? pair.groupIndex : metaBase.groupIndex
+                    });
+                    if (pair.home) teamSet.add(pair.home);
+                    if (pair.away) teamSet.add(pair.away);
+                });
+            });
+
+            const maxConcurrent = Math.max(1, Math.floor(teamSet.size / 2));
+            const activeFields = Math.min(requestedFields, maxConcurrent);
+            const scheduled = [];
 
             if (activeFields === 1) {
-                // 1 Spielfeld: Sequenzielle Reihenfolge ohne direkte Doppelbelastung
-                if (n === 6) {
-                    roundBlocks.forEach((block, rIdx) => {
-                        block.forEach(pair => {
-                            scheduledRaw.push({
-                                round: rIdx + 1,
-                                field: 1,
-                                home: pair.home,
-                                away: pair.away
-                            });
+                // Prüfe ob Standard-6er-Reihenfolge vorliegt
+                const isSeqSix = teamSet.size === 6 &&
+                    allPairs.length >= 3 &&
+                    allPairs[0].home === 1 && allPairs[0].away === 2 &&
+                    allPairs[1].home === 3 && allPairs[1].away === 4 &&
+                    allPairs[2].home === 5 && allPairs[2].away === 6 &&
+                    allPairs.every(p => p.groupIndex === undefined);
+
+                if (isSeqSix) {
+                    allPairs.forEach((p, idx) => {
+                        scheduled.push({
+                            round: p.naturalRound,
+                            field: 1,
+                            home: p.home,
+                            away: p.away,
+                            groupIndex: p.groupIndex,
+                            orderHint: idx
                         });
                     });
                 } else {
-                    const remaining = [];
-                    roundBlocks.forEach((block, rIdx) => {
-                        block.forEach(pair => remaining.push({ naturalRound: rIdx + 1, ...pair }));
-                    });
-
+                    const remaining = allPairs.slice();
                     const playCount = {};
-                    for (let i = 1; i <= n; i++) playCount[i] = 0;
+                    teamSet.forEach(id => { playCount[id] = 0; });
 
                     while (remaining.length > 0) {
-                        const lastMatch = scheduledRaw.length > 0 ? scheduledRaw[scheduledRaw.length - 1] : null;
+                        const last = scheduled.length > 0 ? scheduled[scheduled.length - 1] : null;
                         let bestIdx = 0;
                         let bestScore = Infinity;
 
                         for (let i = 0; i < remaining.length; i++) {
                             const cand = remaining[i];
                             let penalty = 0;
-                            if (lastMatch && (
-                                cand.home === lastMatch.home || cand.home === lastMatch.away ||
-                                cand.away === lastMatch.home || cand.away === lastMatch.away
+                            if (last && (
+                                cand.home === last.home || cand.home === last.away ||
+                                cand.away === last.home || cand.away === last.away
                             )) {
                                 penalty += 1000;
                             }
-                            penalty += (playCount[cand.home] + playCount[cand.away]) * 10;
-                            penalty += cand.naturalRound;
-
-                            if (penalty < bestScore) {
-                                bestScore = penalty;
-                                bestIdx = i;
-                            }
-                        }
-
-                        const chosen = remaining.splice(bestIdx, 1)[0];
-                        playCount[chosen.home] += 1;
-                        playCount[chosen.away] += 1;
-                        scheduledRaw.push({
-                            round: chosen.naturalRound,
-                            field: 1,
-                            home: chosen.home,
-                            away: chosen.away
-                        });
-                    }
-                }
-            } else {
-                // Mehrere Spielfelder (activeFields >= 2):
-                // Rundenweise Zuteilung auf Feld 1..activeFields; kein Team spielt doppelt in derselben Runde
-                const remaining = [];
-                roundBlocks.forEach((block, rIdx) => {
-                    block.forEach(pair => remaining.push({ naturalRound: rIdx + 1, ...pair }));
-                });
-
-                const playCount = {};
-                const lastPlayedRound = {};
-                for (let i = 1; i <= n; i++) {
-                    playCount[i] = 0;
-                    lastPlayedRound[i] = -10;
-                }
-
-                let currentRound = 1;
-                while (remaining.length > 0) {
-                    const busyTeams = new Set();
-                    let assignedInRound = 0;
-
-                    for (let f = 1; f <= activeFields && remaining.length > 0; f++) {
-                        let bestIdx = -1;
-                        let bestScore = Infinity;
-
-                        for (let i = 0; i < remaining.length; i++) {
-                            const cand = remaining[i];
-                            if (busyTeams.has(cand.home) || busyTeams.has(cand.away)) continue;
-
-                            let penalty = 0;
-                            // Vermeide, dass ein Team direkt in der Vorrunde schon gespielt hat (wenn vermeidbar)
-                            if (lastPlayedRound[cand.home] === currentRound - 1) penalty += 250;
-                            if (lastPlayedRound[cand.away] === currentRound - 1) penalty += 250;
-
-                            // Bevorzuge Teams mit weniger absolvierten Spielen & frühere natürliche Runden
-                            penalty += (playCount[cand.home] + playCount[cand.away]) * 20;
+                            penalty += ((playCount[cand.home] || 0) + (playCount[cand.away] || 0)) * 12;
                             penalty += cand.naturalRound * 2;
 
                             if (penalty < bestScore) {
@@ -355,70 +1891,679 @@
                             }
                         }
 
-                        if (bestIdx === -1) break; // Kein weiteres disjunktes Spiel in dieser Runde möglich
+                        const chosen = remaining.splice(bestIdx, 1)[0];
+                        playCount[chosen.home] = (playCount[chosen.home] || 0) + 1;
+                        playCount[chosen.away] = (playCount[chosen.away] || 0) + 1;
+                        scheduled.push({
+                            round: chosen.naturalRound,
+                            field: 1,
+                            home: chosen.home,
+                            away: chosen.away,
+                            groupIndex: chosen.groupIndex
+                        });
+                    }
+                }
+            } else {
+                const remaining = allPairs.slice();
+                const playCount = {};
+                const lastRound = {};
+                teamSet.forEach(id => {
+                    playCount[id] = 0;
+                    lastRound[id] = -10;
+                });
+
+                let currentRound = 1;
+                while (remaining.length > 0) {
+                    const busy = new Set();
+                    let placed = 0;
+
+                    for (let f = 1; f <= activeFields && remaining.length > 0; f++) {
+                        let bestIdx = -1;
+                        let bestScore = Infinity;
+
+                        for (let i = 0; i < remaining.length; i++) {
+                            const cand = remaining[i];
+                            if (busy.has(cand.home) || busy.has(cand.away)) continue;
+
+                            let penalty = 0;
+                            if (lastRound[cand.home] === currentRound - 1) penalty += 250;
+                            if (lastRound[cand.away] === currentRound - 1) penalty += 250;
+                            penalty += ((playCount[cand.home] || 0) + (playCount[cand.away] || 0)) * 20;
+                            penalty += cand.naturalRound * 2;
+
+                            if (penalty < bestScore) {
+                                bestScore = penalty;
+                                bestIdx = i;
+                            }
+                        }
+
+                        if (bestIdx === -1) break;
 
                         const chosen = remaining.splice(bestIdx, 1)[0];
-                        busyTeams.add(chosen.home);
-                        busyTeams.add(chosen.away);
+                        busy.add(chosen.home);
+                        busy.add(chosen.away);
                         playCount[chosen.home] += 1;
                         playCount[chosen.away] += 1;
-                        lastPlayedRound[chosen.home] = currentRound;
-                        lastPlayedRound[chosen.away] = currentRound;
-                        assignedInRound += 1;
+                        lastRound[chosen.home] = currentRound;
+                        lastRound[chosen.away] = currentRound;
+                        placed += 1;
 
-                        scheduledRaw.push({
+                        scheduled.push({
                             round: currentRound,
                             field: f,
                             home: chosen.home,
-                            away: chosen.away
+                            away: chosen.away,
+                            groupIndex: chosen.groupIndex
                         });
                     }
 
-                    if (assignedInRound === 0) break;
+                    if (placed === 0) break;
                     currentRound += 1;
                 }
             }
 
-            return scheduledRaw.map((item, idx) => {
-                const key = buildPairKey(item.home, item.away);
-                const prev = savedScores.get(key);
-                let homeGoals = null;
-                let awayGoals = null;
+            return scheduled;
+        }
 
-                if (prev) {
-                    if (prev.home === item.home && prev.away === item.away) {
-                        homeGoals = prev.homeGoals;
-                        awayGoals = prev.awayGoals;
-                    } else {
-                        homeGoals = prev.awayGoals;
-                        awayGoals = prev.homeGoals;
+        // ======================================================================
+        // K.O.-BAUM & PLATZIERUNGSSPIELE ERZEUGEN
+        // ======================================================================
+        function buildSingleEliminationMatches(teamIds, fieldCount) {
+            const n = teamIds.length;
+            let bracketSize = 4;
+            while (bracketSize < n) bracketSize *= 2;
+
+            // Standard-Setzliste für ausgewogene Freilose
+            const seeds = [1, 2];
+            while (seeds.length < bracketSize) {
+                const nextSum = seeds.length * 2 + 1;
+                const expanded = [];
+                for (let i = 0; i < seeds.length; i++) {
+                    expanded.push(seeds[i]);
+                    expanded.push(nextSum - seeds[i]);
+                }
+                seeds.splice(0, seeds.length, ...expanded);
+            }
+
+            const slots = seeds.map(seedPos => (seedPos <= n ? teamIds[seedPos - 1] : null));
+            const matches = [];
+            let roundNum = 1;
+            let currentSources = slots.map(teamId => ({ type: 'team', teamId }));
+
+            const roundNamesMap = {
+                16: 'Achtelfinale',
+                8: 'Viertelfinale',
+                4: 'Halbfinale',
+                2: 'Finale'
+            };
+
+            while (currentSources.length >= 2) {
+                const countInRound = currentSources.length;
+                const stageTitle = roundNamesMap[countInRound] || `K.o.-Runde (${countInRound} Teams)`;
+                const nextSources = [];
+                const activeFields = Math.max(1, Math.min(fieldCount, Math.floor(countInRound / 2)));
+                let fieldCursor = 1;
+
+                // Bei Halbfinale merken wir uns die beiden Spiele für das Spiel um Platz 3
+                const semiKeys = [];
+
+                for (let i = 0; i < countInRound; i += 2) {
+                    const srcA = currentSources[i];
+                    const srcB = currentSources[i + 1];
+                    const matchNumberInStage = (i / 2) + 1;
+                    const key = `ko-r${roundNum}-m${matchNumberInStage}`;
+
+                    const isBye = (srcA.type === 'team' && srcA.teamId === null) ||
+                                  (srcB.type === 'team' && srcB.teamId === null);
+
+                    const label = countInRound === 2
+                        ? 'Finale'
+                        : `${stageTitle} ${matchNumberInStage}`;
+
+                    const matchObj = {
+                        key,
+                        phase: 'ko',
+                        stageTitle,
+                        label,
+                        round: roundNum,
+                        field: isBye ? 1 : fieldCursor,
+                        homeSource: srcA,
+                        awaySource: srcB,
+                        home: srcA.type === 'team' ? srcA.teamId : null,
+                        away: srcB.type === 'team' ? srcB.teamId : null,
+                        homeGoals: null,
+                        awayGoals: null,
+                        tieWinner: null,
+                        isBye
+                    };
+
+                    if (!isBye) {
+                        fieldCursor = (fieldCursor % activeFields) + 1;
+                    }
+
+                    matches.push(matchObj);
+                    nextSources.push({ type: 'winner', matchKey: key, label: `Sieger ${label}` });
+                    if (countInRound === 4) {
+                        semiKeys.push({ matchKey: key, label: `Verlierer ${label}` });
                     }
                 }
 
-                return {
+                // Spiel um Platz 3 unmittelbar vor dem Finale einfügen
+                if (countInRound === 4 && semiKeys.length === 2) {
+                    matches.push({
+                        key: 'ko-third-place',
+                        phase: 'placement',
+                        stageTitle: 'Finalspiele',
+                        label: 'Spiel um Platz 3',
+                        round: roundNum + 1,
+                        field: Math.min(2, Math.max(1, fieldCount)),
+                        homeSource: { type: 'loser', matchKey: semiKeys[0].matchKey, label: semiKeys[0].label },
+                        awaySource: { type: 'loser', matchKey: semiKeys[1].matchKey, label: semiKeys[1].label },
+                        home: null,
+                        away: null,
+                        homeGoals: null,
+                        awayGoals: null,
+                        tieWinner: null,
+                        isBye: false,
+                        rankTarget: [3, 4]
+                    });
+                }
+
+                currentSources = nextSources;
+                roundNum += 1;
+            }
+
+            // Finale auf denselben Feld-Slot wie Spiel um Platz 3 abstimmen
+            const finalMatch = matches.find(m => m.key === 'ko-r' + (roundNum - 1) + '-m1');
+            if (finalMatch) {
+                finalMatch.stageTitle = 'Finalspiele';
+                finalMatch.field = 1;
+            }
+
+            return matches;
+        }
+
+        function buildGroupKnockoutMatches(groupCount, teamCount, fieldCount, withAllPlacements) {
+            const koMatches = [];
+            const minGroupSize = Math.floor(teamCount / groupCount);
+
+            if (groupCount === 2) {
+                // Halbfinale: 1. Gr. A vs 2. Gr. B & 1. Gr. B vs 2. Gr. A
+                const hfFields = Math.min(fieldCount, 2);
+                koMatches.push({
+                    key: 'hf-1',
+                    phase: 'ko',
+                    stageTitle: 'Halbfinale',
+                    label: 'Halbfinale 1',
+                    round: 1,
+                    field: 1,
+                    homeSource: { type: 'group', groupIndex: 0, rank: 1, label: '1. Gruppe A' },
+                    awaySource: { type: 'group', groupIndex: 1, rank: 2, label: '2. Gruppe B' },
+                    home: null,
+                    away: null,
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null
+                });
+                koMatches.push({
+                    key: 'hf-2',
+                    phase: 'ko',
+                    stageTitle: 'Halbfinale',
+                    label: 'Halbfinale 2',
+                    round: 1,
+                    field: hfFields >= 2 ? 2 : 1,
+                    homeSource: { type: 'group', groupIndex: 1, rank: 1, label: '1. Gruppe B' },
+                    awaySource: { type: 'group', groupIndex: 0, rank: 2, label: '2. Gruppe A' },
+                    home: null,
+                    away: null,
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null
+                });
+
+                // Optionale Platzierungsspiele für Platz 5, 7, ...
+                if (withAllPlacements && minGroupSize >= 3) {
+                    let pRound = 2;
+                    let pField = 1;
+                    for (let r = 3; r <= minGroupSize; r++) {
+                        const placeA = (r - 1) * 2 + 1;
+                        const placeB = placeA + 1;
+                        koMatches.push({
+                            key: `place-${placeA}-${placeB}`,
+                            phase: 'placement',
+                            stageTitle: 'Platzierungsspiele',
+                            label: `Spiel um Platz ${placeA}`,
+                            round: pRound,
+                            field: pField,
+                            homeSource: { type: 'group', groupIndex: 0, rank: r, label: `${r}. Gruppe A` },
+                            awaySource: { type: 'group', groupIndex: 1, rank: r, label: `${r}. Gruppe B` },
+                            home: null,
+                            away: null,
+                            homeGoals: null,
+                            awayGoals: null,
+                            tieWinner: null,
+                            rankTarget: [placeA, placeB]
+                        });
+                        pField = (pField % Math.max(1, fieldCount)) + 1;
+                    }
+                }
+
+                // Spiel um Platz 3 & Finale
+                const finalRound = (withAllPlacements && minGroupSize >= 3) ? 3 : 2;
+                koMatches.push({
+                    key: 'third-place',
+                    phase: 'placement',
+                    stageTitle: 'Finalspiele',
+                    label: 'Spiel um Platz 3',
+                    round: finalRound,
+                    field: fieldCount >= 2 ? 2 : 1,
+                    homeSource: { type: 'loser', matchKey: 'hf-1', label: 'Verlierer Halbfinale 1' },
+                    awaySource: { type: 'loser', matchKey: 'hf-2', label: 'Verlierer Halbfinale 2' },
+                    home: null,
+                    away: null,
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null,
+                    rankTarget: [3, 4]
+                });
+                koMatches.push({
+                    key: 'final',
+                    phase: 'ko',
+                    stageTitle: 'Finalspiele',
+                    label: 'Finale',
+                    round: finalRound,
+                    field: 1,
+                    homeSource: { type: 'winner', matchKey: 'hf-1', label: 'Sieger Halbfinale 1' },
+                    awaySource: { type: 'winner', matchKey: 'hf-2', label: 'Sieger Halbfinale 2' },
+                    home: null,
+                    away: null,
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null,
+                    rankTarget: [1, 2]
+                });
+            } else {
+                // 4 Gruppen (A, B, C, D): Viertelfinale -> Halbfinale -> Finale (+ optional Platz 5-8 / Platz 9+)
+                const qfPairs = [
+                    { key: 'qf-1', label: 'Viertelfinale 1', g1: 0, r1: 1, g2: 1, r2: 2 },
+                    { key: 'qf-2', label: 'Viertelfinale 2', g1: 2, r1: 1, g2: 3, r2: 2 },
+                    { key: 'qf-3', label: 'Viertelfinale 3', g1: 1, r1: 1, g2: 0, r2: 2 },
+                    { key: 'qf-4', label: 'Viertelfinale 4', g1: 3, r1: 1, g2: 2, r2: 2 }
+                ];
+
+                const qfFields = Math.min(fieldCount, 4);
+                qfPairs.forEach((qp, idx) => {
+                    koMatches.push({
+                        key: qp.key,
+                        phase: 'ko',
+                        stageTitle: 'Viertelfinale',
+                        label: qp.label,
+                        round: 1,
+                        field: (idx % qfFields) + 1,
+                        homeSource: { type: 'group', groupIndex: qp.g1, rank: qp.r1, label: `${qp.r1}. Gruppe ${GROUP_NAMES[qp.g1]}` },
+                        awaySource: { type: 'group', groupIndex: qp.g2, rank: qp.r2, label: `${qp.r2}. Gruppe ${GROUP_NAMES[qp.g2]}` },
+                        home: null,
+                        away: null,
+                        homeGoals: null,
+                        awayGoals: null,
+                        tieWinner: null
+                    });
+                });
+
+                // Optionale Platzierungs-Halbfinals um Platz 5–8
+                if (withAllPlacements) {
+                    const p5Fields = Math.min(fieldCount, 2);
+                    koMatches.push({
+                        key: 'p5-hf-1',
+                        phase: 'placement',
+                        stageTitle: 'Platzierungsspiele (Plätze 5–8)',
+                        label: 'Platz 5–8 · Spiel 1',
+                        round: 2,
+                        field: 1,
+                        homeSource: { type: 'loser', matchKey: 'qf-1', label: 'Verlierer VF 1' },
+                        awaySource: { type: 'loser', matchKey: 'qf-2', label: 'Verlierer VF 2' },
+                        home: null,
+                        away: null,
+                        homeGoals: null,
+                        awayGoals: null,
+                        tieWinner: null
+                    });
+                    koMatches.push({
+                        key: 'p5-hf-2',
+                        phase: 'placement',
+                        stageTitle: 'Platzierungsspiele (Plätze 5–8)',
+                        label: 'Platz 5–8 · Spiel 2',
+                        round: 2,
+                        field: p5Fields >= 2 ? 2 : 1,
+                        homeSource: { type: 'loser', matchKey: 'qf-3', label: 'Verlierer VF 3' },
+                        awaySource: { type: 'loser', matchKey: 'qf-4', label: 'Verlierer VF 4' },
+                        home: null,
+                        away: null,
+                        homeGoals: null,
+                        awayGoals: null,
+                        tieWinner: null
+                    });
+                }
+
+                // Halbfinale
+                const hfFields = Math.min(fieldCount, 2);
+                koMatches.push({
+                    key: 'hf-1',
+                    phase: 'ko',
+                    stageTitle: 'Halbfinale',
+                    label: 'Halbfinale 1',
+                    round: 2,
+                    field: 1,
+                    homeSource: { type: 'winner', matchKey: 'qf-1', label: 'Sieger VF 1' },
+                    awaySource: { type: 'winner', matchKey: 'qf-2', label: 'Sieger VF 2' },
+                    home: null,
+                    away: null,
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null
+                });
+                koMatches.push({
+                    key: 'hf-2',
+                    phase: 'ko',
+                    stageTitle: 'Halbfinale',
+                    label: 'Halbfinale 2',
+                    round: 2,
+                    field: hfFields >= 2 ? 2 : 1,
+                    homeSource: { type: 'winner', matchKey: 'qf-3', label: 'Sieger VF 3' },
+                    awaySource: { type: 'winner', matchKey: 'qf-4', label: 'Sieger VF 4' },
+                    home: null,
+                    away: null,
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null
+                });
+
+                if (withAllPlacements) {
+                    koMatches.push({
+                        key: 'place-7',
+                        phase: 'placement',
+                        stageTitle: 'Final- & Platzierungsspiele',
+                        label: 'Spiel um Platz 7',
+                        round: 3,
+                        field: Math.min(fieldCount, 4),
+                        homeSource: { type: 'loser', matchKey: 'p5-hf-1', label: 'Verlierer Platz 5–8 (1)' },
+                        awaySource: { type: 'loser', matchKey: 'p5-hf-2', label: 'Verlierer Platz 5–8 (2)' },
+                        home: null,
+                        away: null,
+                        homeGoals: null,
+                        awayGoals: null,
+                        tieWinner: null,
+                        rankTarget: [7, 8]
+                    });
+                    koMatches.push({
+                        key: 'place-5',
+                        phase: 'placement',
+                        stageTitle: 'Final- & Platzierungsspiele',
+                        label: 'Spiel um Platz 5',
+                        round: 3,
+                        field: Math.min(fieldCount, 3),
+                        homeSource: { type: 'winner', matchKey: 'p5-hf-1', label: 'Sieger Platz 5–8 (1)' },
+                        awaySource: { type: 'winner', matchKey: 'p5-hf-2', label: 'Sieger Platz 5–8 (2)' },
+                        home: null,
+                        away: null,
+                        homeGoals: null,
+                        awayGoals: null,
+                        tieWinner: null,
+                        rankTarget: [5, 6]
+                    });
+                }
+
+                koMatches.push({
+                    key: 'third-place',
+                    phase: 'placement',
+                    stageTitle: 'Final- & Platzierungsspiele',
+                    label: 'Spiel um Platz 3',
+                    round: 3,
+                    field: fieldCount >= 2 ? 2 : 1,
+                    homeSource: { type: 'loser', matchKey: 'hf-1', label: 'Verlierer Halbfinale 1' },
+                    awaySource: { type: 'loser', matchKey: 'hf-2', label: 'Verlierer Halbfinale 2' },
+                    home: null,
+                    away: null,
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null,
+                    rankTarget: [3, 4]
+                });
+
+                koMatches.push({
+                    key: 'final',
+                    phase: 'ko',
+                    stageTitle: 'Final- & Platzierungsspiele',
+                    label: 'Finale',
+                    round: 3,
+                    field: 1,
+                    homeSource: { type: 'winner', matchKey: 'hf-1', label: 'Sieger Halbfinale 1' },
+                    awaySource: { type: 'winner', matchKey: 'hf-2', label: 'Sieger Halbfinale 2' },
+                    home: null,
+                    away: null,
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null,
+                    rankTarget: [1, 2]
+                });
+            }
+
+            return koMatches;
+        }
+
+        // ======================================================================
+        // SCHWEIZER SYSTEM RUNDENGENERATOR
+        // ======================================================================
+        function generateSwissRoundMatches(roundNumber, teamCount, fieldCount, existingMatches, teamsObj, pointSystem) {
+            const standings = computeTableStandings(
+                Array.from({ length: teamCount }, (_, i) => i + 1),
+                existingMatches,
+                teamsObj,
+                pointSystem
+            );
+
+            // Bereits gespielte Paarungen & Freilose erfassen
+            const playedPairs = new Set();
+            const byeTeams = new Set();
+            existingMatches.forEach(m => {
+                if (m.isBye && m.home) byeTeams.add(m.home);
+                if (m.home && m.away) playedPairs.add(buildPairKey(m.home, m.away));
+            });
+
+            // Runde 1: gemischte oder gesetzte Reihenfolge
+            const orderedIds = roundNumber === 1
+                ? shuffleArray(standings.map(s => s.id))
+                : standings.map(s => s.id);
+
+            let byeTeamId = null;
+            if (orderedIds.length % 2 !== 0) {
+                // Freilos für das am niedrigsten platzierte Team ohne bisheriges Freilos
+                for (let i = orderedIds.length - 1; i >= 0; i--) {
+                    if (!byeTeams.has(orderedIds[i])) {
+                        byeTeamId = orderedIds[i];
+                        orderedIds.splice(i, 1);
+                        break;
+                    }
+                }
+                if (byeTeamId === null) {
+                    byeTeamId = orderedIds.pop();
+                }
+            }
+
+            // Backtracking-Pairing ohne Wiederholungsbegegnung
+            function findPairing(pool) {
+                if (pool.length === 0) return [];
+                const first = pool[0];
+                // Bevorzuge Gegner mit ähnlichem Tabellenplatz, die noch nicht gegen 'first' gespielt haben
+                for (let i = 1; i < pool.length; i++) {
+                    const opp = pool[i];
+                    if (!playedPairs.has(buildPairKey(first, opp))) {
+                        const rest = pool.filter((_, idx) => idx !== 0 && idx !== i);
+                        const sub = findPairing(rest);
+                        if (sub !== null) {
+                            return [{ home: first, away: opp }, ...sub];
+                        }
+                    }
+                }
+                // Fallback falls alle Paarungen schon gespielt wurden
+                const opp = pool[1];
+                const rest = pool.slice(2);
+                return [{ home: first, away: opp }, ...findPairing(rest)];
+            }
+
+            const pairs = findPairing(orderedIds);
+            const activeFields = Math.max(1, Math.min(fieldCount, Math.max(1, pairs.length)));
+            const roundMatches = [];
+
+            pairs.forEach((p, idx) => {
+                roundMatches.push({
+                    key: `swiss-r${roundNumber}-m${idx + 1}`,
+                    phase: 'swiss',
+                    stageTitle: `Schweizer System · Runde ${roundNumber}`,
+                    label: `Runde ${roundNumber}`,
+                    round: roundNumber,
+                    field: (idx % activeFields) + 1,
+                    home: p.home,
+                    away: p.away,
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null,
+                    isBye: false
+                });
+            });
+
+            if (byeTeamId !== null) {
+                roundMatches.push({
+                    key: `swiss-r${roundNumber}-bye`,
+                    phase: 'swiss',
+                    stageTitle: `Schweizer System · Runde ${roundNumber}`,
+                    label: `Freilos (Runde ${roundNumber})`,
+                    round: roundNumber,
+                    field: 1,
+                    home: byeTeamId,
+                    away: null,
+                    homeGoals: 1,
+                    awayGoals: 0,
+                    tieWinner: 'home',
+                    isBye: true
+                });
+            }
+
+            return roundMatches;
+        }
+
+        // ======================================================================
+        // GESAMT-SPIELPLAN-BUILDER FÜR ALLE 6 MODI
+        // ======================================================================
+        function buildFullTournamentMatches(state, randomizeKo = false) {
+            const mode = state.mode;
+            const n = state.teamCount;
+            const f = state.fieldCount;
+
+            if (mode === 'round-robin' || mode === 'double-round-robin') {
+                const ids = Array.from({ length: n }, (_, i) => i + 1);
+                const blocks = generateCircleRounds(ids, mode === 'double-round-robin');
+                const scheduled = schedulePairsOnFields(blocks, f);
+                return scheduled.map((item, idx) => ({
                     id: idx + 1,
+                    key: `rr-${idx + 1}`,
+                    phase: 'league',
+                    stageTitle: mode === 'double-round-robin' ? 'Hin- & Rückrunde' : 'Jeder gegen Jeden',
+                    label: `Spiel ${idx + 1}`,
                     round: item.round,
                     field: item.field,
                     home: item.home,
                     away: item.away,
-                    homeGoals,
-                    awayGoals
-                };
-            });
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null,
+                    isBye: false
+                }));
+            }
+
+            if (mode === 'groups-ko' || mode === 'groups-ko-placement') {
+                const groupCount = (n >= 8 && state.groupCount === 4) ? 4 : 2;
+                const allGroupPairs = [];
+
+                for (let g = 0; g < groupCount; g++) {
+                    const gTeams = [];
+                    for (let id = 1; id <= n; id++) {
+                        if ((state.teams[id]?.group ?? ((id - 1) % groupCount)) === g) {
+                            gTeams.push(id);
+                        }
+                    }
+                    const blocks = generateCircleRounds(gTeams, false);
+                    blocks.forEach((block, rIdx) => {
+                        if (!allGroupPairs[rIdx]) allGroupPairs[rIdx] = [];
+                        block.forEach(p => {
+                            allGroupPairs[rIdx].push({ home: p.home, away: p.away, groupIndex: g });
+                        });
+                    });
+                }
+
+                const scheduledGroup = schedulePairsOnFields(allGroupPairs, f);
+                const groupMatches = scheduledGroup.map((item, idx) => ({
+                    id: idx + 1,
+                    key: `grp-${idx + 1}`,
+                    phase: 'group',
+                    stageTitle: 'Vorrunde (Gruppenphase)',
+                    label: `Gruppe ${GROUP_NAMES[item.groupIndex]}`,
+                    groupIndex: item.groupIndex,
+                    round: item.round,
+                    field: item.field,
+                    home: item.home,
+                    away: item.away,
+                    homeGoals: null,
+                    awayGoals: null,
+                    tieWinner: null,
+                    isBye: false
+                }));
+
+                const koMatches = buildGroupKnockoutMatches(
+                    groupCount,
+                    n,
+                    f,
+                    mode === 'groups-ko-placement'
+                );
+
+                return [...groupMatches, ...koMatches].map((m, idx) => ({ ...m, id: idx + 1 }));
+            }
+
+            if (mode === 'knockout') {
+                const ids = Array.from({ length: n }, (_, i) => i + 1);
+                const ordered = randomizeKo ? shuffleArray(ids) : ids;
+                const koMatches = buildSingleEliminationMatches(ordered, f);
+                return koMatches.map((m, idx) => ({ ...m, id: idx + 1 }));
+            }
+
+            if (mode === 'swiss') {
+                const r1 = generateSwissRoundMatches(1, n, f, [], state.teams, state.pointSystem);
+                return r1.map((m, idx) => ({ ...m, id: idx + 1 }));
+            }
+
+            return [];
         }
-<!-- ... existing code ... -->
+
+        // ======================================================================
+        // STATE INITIALISIERUNG & SPEICHERUNG
+        // ======================================================================
         function getDefaultState() {
-            return {
-                title: 'Turnierplan – Jeder gegen Jeden',
+            const teams = createDefaultTeams();
+            const base = {
+                title: 'Hallenturnier – Turnierplaner',
+                mode: 'round-robin',
                 teamCount: 6,
                 fieldCount: 1,
+                groupCount: 2,
+                swissTotalRounds: 5,
                 pointSystem: '2-1-0',
                 showMembers: true,
-                rosterCollapsed: false,
                 durationMinutes: 10,
-                teams: createDefaultTeams(),
-                matches: buildRoundRobinSchedule(6, 1)
+                teams,
+                matches: []
             };
+            base.matches = buildFullTournamentMatches(base, false);
+            return base;
         }
 
         function loadValidatedState() {
@@ -429,49 +2574,38 @@
                 const parsed = JSON.parse(raw);
                 if (!parsed || typeof parsed !== 'object') return fallback;
 
-                const teamCount = typeof parsed.teamCount === 'number' && parsed.teamCount >= 3 && parsed.teamCount <= 12
+                const mode = MODE_LABELS[parsed.mode] ? parsed.mode : 'round-robin';
+                const teamCount = typeof parsed.teamCount === 'number' && parsed.teamCount >= 3 && parsed.teamCount <= 16
                     ? Math.floor(parsed.teamCount) : 6;
                 const fieldCount = typeof parsed.fieldCount === 'number' && parsed.fieldCount >= 1 && parsed.fieldCount <= 6
                     ? Math.floor(parsed.fieldCount) : 1;
+                const groupCount = (teamCount >= 8 && parsed.groupCount === 4) ? 4 : 2;
+                const swissTotalRounds = typeof parsed.swissTotalRounds === 'number' && parsed.swissTotalRounds >= 3 && parsed.swissTotalRounds <= 8
+                    ? Math.floor(parsed.swissTotalRounds) : 5;
                 const pointSystem = parsed.pointSystem === '3-1-0' ? '3-1-0' : '2-1-0';
                 const showMembers = typeof parsed.showMembers === 'boolean' ? parsed.showMembers : true;
-                const rosterCollapsed = typeof parsed.rosterCollapsed === 'boolean' ? parsed.rosterCollapsed : false;
                 const durationMinutes = typeof parsed.durationMinutes === 'number' && parsed.durationMinutes >= 1 && parsed.durationMinutes <= 90
                     ? Math.floor(parsed.durationMinutes) : 10;
 
                 const teams = createDefaultTeams(parsed.teams || {});
-                const expectedMatchCount = (teamCount * (teamCount - 1)) / 2;
-                let matches = [];
-
-                if (Array.isArray(parsed.matches) && parsed.matches.length === expectedMatchCount) {
-                    matches = parsed.matches.map((m, idx) => ({
-                        id: idx + 1,
-                        round: typeof m.round === 'number' ? m.round : 1,
-                        field: typeof m.field === 'number' && m.field >= 1 ? m.field : 1,
-                        home: typeof m.home === 'number' ? m.home : 1,
-                        away: typeof m.away === 'number' ? m.away : 2,
-                        homeGoals: typeof m.homeGoals === 'number' && Number.isFinite(m.homeGoals) && m.homeGoals >= 0
-                            ? Math.floor(m.homeGoals) : null,
-                        awayGoals: typeof m.awayGoals === 'number' && Number.isFinite(m.awayGoals) && m.awayGoals >= 0
-                            ? Math.floor(m.awayGoals) : null
-                    }));
-                } else {
-                    matches = buildRoundRobinSchedule(teamCount, fieldCount, parsed.matches || []);
-                }
+                const matches = Array.isArray(parsed.matches) && parsed.matches.length > 0
+                    ? parsed.matches
+                    : buildFullTournamentMatches({ mode, teamCount, fieldCount, groupCount, swissTotalRounds, pointSystem, teams }, false);
 
                 return {
                     title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : fallback.title,
+                    mode,
                     teamCount,
                     fieldCount,
+                    groupCount,
+                    swissTotalRounds,
                     pointSystem,
                     showMembers,
-                    rosterCollapsed,
                     durationMinutes,
                     teams,
                     matches
                 };
             } catch (err) {
-                console.warn('LocalStorage konnte nicht gelesen werden:', err);
                 return fallback;
             }
         }
@@ -479,49 +2613,594 @@
         let appState = loadValidatedState();
         let activeFilter = 'all';
         let activeFieldFilter = 'all';
-        let pendingTeamCount = null;
-<!-- ... existing code ... -->
-        function applyTeamCountChange(newCount) {
-            appState.teamCount = newCount;
-            appState.matches = buildRoundRobinSchedule(newCount, appState.fieldCount);
-            activeFilter = 'all';
-            activeFieldFilter = 'all';
-            persistState();
-            syncControlsFromState();
-            renderRosterCards();
-            setMatchFilter('all');
-            renderStandings();
+        let pendingChange = null;
+
+        // Timer-Status
+        let remainingSeconds = appState.durationMinutes * 60;
+        let timerInterval = null;
+        let timerRunning = false;
+
+        function persistState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (err) {
+                // LocalStorage blockiert
+            }
+            updateHeaderAndPrintMeta();
+        }
+
+        function isMatchScored(m) {
+            if (m.isBye) return true;
+            return typeof m.homeGoals === 'number' && typeof m.awayGoals === 'number';
+        }
+
+        function getMatchWinnerId(m) {
+            if (m.isBye) return m.home || m.away || null;
+            if (!isMatchScored(m) || !m.home || !m.away) return null;
+            if (m.homeGoals > m.awayGoals) return m.home;
+            if (m.awayGoals > m.homeGoals) return m.away;
+            if (m.tieWinner === 'home') return m.home;
+            if (m.tieWinner === 'away') return m.away;
+            return null;
+        }
+
+        function getMatchLoserId(m) {
+            if (m.isBye || !m.home || !m.away) return null;
+            const winId = getMatchWinnerId(m);
+            if (!winId) return null;
+            return winId === m.home ? m.away : m.home;
+        }
+
+        // ======================================================================
+        // TABELLENBERECHNUNG & K.O.-PROGRESSION
+        // ======================================================================
+        function computeTableStandings(teamIds, matchList, teamsObj, pointSystem) {
+            const winPts = pointSystem === '3-1-0' ? 3 : 2;
+            const lossMinusPts = pointSystem === '3-1-0' ? 3 : 2;
+
+            const stats = {};
+            teamIds.forEach(id => {
+                const t = teamsObj[id] || { name: `Mannschaft ${id}`, members: [] };
+                stats[id] = {
+                    id,
+                    name: t.name,
+                    members: t.members,
+                    played: 0,
+                    won: 0,
+                    drawn: 0,
+                    lost: 0,
+                    gf: 0,
+                    ga: 0,
+                    plusPts: 0,
+                    minusPts: 0
+                };
+            });
+
+            matchList.forEach(m => {
+                if (!isMatchScored(m)) return;
+
+                if (m.isBye && m.home && stats[m.home]) {
+                    stats[m.home].played += 1;
+                    stats[m.home].won += 1;
+                    stats[m.home].gf += 1;
+                    stats[m.home].plusPts += winPts;
+                    return;
+                }
+
+                const h = stats[m.home];
+                const a = stats[m.away];
+                if (!h || !a) return;
+
+                h.played += 1;
+                a.played += 1;
+                h.gf += m.homeGoals;
+                h.ga += m.awayGoals;
+                a.gf += m.awayGoals;
+                a.ga += m.homeGoals;
+
+                if (m.homeGoals > m.awayGoals) {
+                    h.won += 1;
+                    h.plusPts += winPts;
+                    a.lost += 1;
+                    a.minusPts += lossMinusPts;
+                } else if (m.homeGoals < m.awayGoals) {
+                    a.won += 1;
+                    a.plusPts += winPts;
+                    h.lost += 1;
+                    h.minusPts += lossMinusPts;
+                } else {
+                    h.drawn += 1;
+                    a.drawn += 1;
+                    h.plusPts += 1;
+                    h.minusPts += 1;
+                    a.plusPts += 1;
+                    a.minusPts += 1;
+                }
+            });
+
+            return Object.values(stats)
+                .map(r => ({ ...r, diff: r.gf - r.ga }))
+                .sort((a, b) => {
+                    if (b.plusPts !== a.plusPts) return b.plusPts - a.plusPts;
+                    if (b.diff !== a.diff) return b.diff - a.diff;
+                    if (b.gf !== a.gf) return b.gf - a.gf;
+                    return a.id - b.id;
+                });
         }
 
         /**
-         * Ändert die Anzahl der Spielfelder (1..6) unter Beibehaltung aller Teams, Mitglieder und Ergebnisse.
+         * Aktualisiert in K.o.- und Platzierungsspielen automatisch die qualifizierten Teams,
+         * sobald alle Spiele der jeweiligen Gruppe oder vorherigen K.o.-Runde abgeschlossen sind.
          */
-        function changeFieldCount(newFieldCount) {
-            const clamped = Math.max(1, Math.min(6, Number(newFieldCount) || 1));
-            const selectEl = document.getElementById('fieldCountSelect');
+        function resolveDynamicBrackets() {
+            const isGroupMode = appState.mode === 'groups-ko' || appState.mode === 'groups-ko-placement';
+            const groupTables = {};
+            const groupComplete = {};
 
-            if (clamped === appState.fieldCount) {
-                if (selectEl) selectEl.value = String(appState.fieldCount);
+            if (isGroupMode) {
+                const groupCount = (appState.teamCount >= 8 && appState.groupCount === 4) ? 4 : 2;
+                for (let g = 0; g < groupCount; g++) {
+                    const gTeamIds = [];
+                    for (let id = 1; id <= appState.teamCount; id++) {
+                        if ((appState.teams[id]?.group ?? ((id - 1) % groupCount)) === g) {
+                            gTeamIds.push(id);
+                        }
+                    }
+                    const gMatches = appState.matches.filter(m => m.phase === 'group' && m.groupIndex === g);
+                    groupComplete[g] = gMatches.length > 0 && gMatches.every(isMatchScored);
+                    groupTables[g] = computeTableStandings(gTeamIds, gMatches, appState.teams, appState.pointSystem);
+                }
+            }
+
+            const byKey = {};
+            appState.matches.forEach(m => {
+                if (m.key) byKey[m.key] = m;
+            });
+
+            function resolveSource(src) {
+                if (!src) return null;
+                if (src.type === 'team') return src.teamId;
+                if (src.type === 'group') {
+                    if (!groupComplete[src.groupIndex]) return null;
+                    const table = groupTables[src.groupIndex] || [];
+                    const row = table[src.rank - 1];
+                    return row ? row.id : null;
+                }
+                if (src.type === 'winner') {
+                    const ref = byKey[src.matchKey];
+                    return ref ? getMatchWinnerId(ref) : null;
+                }
+                if (src.type === 'loser') {
+                    const ref = byKey[src.matchKey];
+                    return ref ? getMatchLoserId(ref) : null;
+                }
+                return null;
+            }
+
+            appState.matches.forEach(m => {
+                if (m.phase !== 'ko' && m.phase !== 'placement') return;
+                const newHome = resolveSource(m.homeSource);
+                const newAway = resolveSource(m.awaySource);
+
+                if (newHome !== m.home || newAway !== m.away) {
+                    m.home = newHome;
+                    m.away = newAway;
+                    // Falls sich ein Teilnehmer nachträglich ändert, offene/ungültige Wertung bereinigen
+                    if (newHome === null || newAway === null) {
+                        m.homeGoals = null;
+                        m.awayGoals = null;
+                        m.tieWinner = null;
+                    }
+                }
+            });
+        }
+
+        // ======================================================================
+        // STEUERUNG: MODUS, TEAMS, FELDER, GRUPPEN, PUNKTE
+        // ======================================================================
+        function hasAnyEnteredResults() {
+            return appState.matches.some(m => !m.isBye && (m.homeGoals !== null || m.awayGoals !== null));
+        }
+
+        function requestStructureChange(type, value) {
+            let nextMode = appState.mode;
+            let nextTeamCount = appState.teamCount;
+            let nextGroupCount = appState.groupCount;
+
+            if (type === 'mode') {
+                nextMode = value;
+                if ((nextMode === 'groups-ko' || nextMode === 'groups-ko-placement') && nextTeamCount < 6) {
+                    nextTeamCount = 6;
+                }
+            } else if (type === 'teamCount') {
+                const minTeams = (appState.mode === 'groups-ko' || appState.mode === 'groups-ko-placement') ? 6 : 3;
+                nextTeamCount = Math.max(minTeams, Math.min(16, Number(value) || 6));
+            } else if (type === 'groupCount') {
+                nextGroupCount = value === 4 ? 4 : 2;
+            }
+
+            if (nextTeamCount < 8) {
+                nextGroupCount = 2;
+            }
+
+            if (nextMode === appState.mode && nextTeamCount === appState.teamCount && nextGroupCount === appState.groupCount) {
+                syncControlsFromState();
                 return;
             }
 
-            appState.fieldCount = clamped;
-            appState.matches = buildRoundRobinSchedule(appState.teamCount, clamped, appState.matches);
+            if (hasAnyEnteredResults()) {
+                pendingChange = { nextMode, nextTeamCount, nextGroupCount };
+                syncControlsFromState();
+                const modal = document.getElementById('structureChangeModal');
+                if (modal) modal.classList.remove('hidden');
+            } else {
+                applyStructureChange(nextMode, nextTeamCount, nextGroupCount);
+            }
+        }
+
+        function confirmStructureChange() {
+            const p = pendingChange;
+            pendingChange = null;
+            const modal = document.getElementById('structureChangeModal');
+            if (modal) modal.classList.add('hidden');
+            if (p) {
+                applyStructureChange(p.nextMode, p.nextTeamCount, p.nextGroupCount);
+            }
+        }
+
+        function cancelStructureChange() {
+            pendingChange = null;
+            const modal = document.getElementById('structureChangeModal');
+            if (modal) modal.classList.add('hidden');
+            syncControlsFromState();
+        }
+
+        function applyStructureChange(nextMode, nextTeamCount, nextGroupCount) {
+            appState.mode = nextMode;
+            appState.teamCount = nextTeamCount;
+            appState.groupCount = nextGroupCount;
+
+            if (nextMode === 'groups-ko' || nextMode === 'groups-ko-placement') {
+                assignBalancedGroups(appState.teams, nextTeamCount, nextGroupCount, false);
+            }
+
+            appState.matches = buildFullTournamentMatches(appState, false);
+            activeFilter = 'all';
             activeFieldFilter = 'all';
             persistState();
-            syncControlsFromState();
+            renderAll();
+        }
+
+        function changeFieldCount(newFieldCount) {
+            const clamped = Math.max(1, Math.min(6, Number(newFieldCount) || 1));
+            if (clamped === appState.fieldCount) {
+                syncControlsFromState();
+                return;
+            }
+
+            // Bestehende Ergebnisse sichern
+            const oldScores = new Map();
+            appState.matches.forEach(m => {
+                if (!m.isBye && m.home && m.away && isMatchScored(m)) {
+                    oldScores.set(`${m.phase}-${buildPairKey(m.home, m.away)}`, {
+                        home: m.home,
+                        away: m.away,
+                        homeGoals: m.homeGoals,
+                        awayGoals: m.awayGoals,
+                        tieWinner: m.tieWinner
+                    });
+                }
+            });
+
+            appState.fieldCount = clamped;
+
+            // Bei reinen Liga- und Gruppen-Spielen Feldverteilung aktualisieren und Ergebnisse übernehmen
+            if (appState.mode === 'round-robin' || appState.mode === 'double-round-robin' ||
+                appState.mode === 'groups-ko' || appState.mode === 'groups-ko-placement') {
+                appState.matches = buildFullTournamentMatches(appState, false);
+                appState.matches.forEach(m => {
+                    if (m.home && m.away) {
+                        const saved = oldScores.get(`${m.phase}-${buildPairKey(m.home, m.away)}`);
+                        if (saved) {
+                            if (saved.home === m.home && saved.away === m.away) {
+                                m.homeGoals = saved.homeGoals;
+                                m.awayGoals = saved.awayGoals;
+                                m.tieWinner = saved.tieWinner;
+                            } else {
+                                m.homeGoals = saved.awayGoals;
+                                m.awayGoals = saved.homeGoals;
+                                m.tieWinner = saved.tieWinner === 'home' ? 'away' : (saved.tieWinner === 'away' ? 'home' : null);
+                            }
+                        }
+                    }
+                });
+            } else {
+                // Bei K.o.-Baum oder Schweizer System bestehende Runden auf neue Feldanzahl umlegen
+                const byRound = {};
+                appState.matches.forEach(m => {
+                    if (!byRound[m.round]) byRound[m.round] = [];
+                    byRound[m.round].push(m);
+                });
+                Object.values(byRound).forEach(rList => {
+                    const playable = rList.filter(m => !m.isBye);
+                    const maxF = Math.max(1, Math.min(clamped, playable.length));
+                    playable.forEach((m, idx) => {
+                        m.field = (idx % maxF) + 1;
+                    });
+                });
+            }
+
+            activeFieldFilter = 'all';
+            persistState();
+            renderAll();
+        }
+
+        function changeSwissTotalRounds(rounds) {
+            appState.swissTotalRounds = Math.max(3, Math.min(8, Number(rounds) || 5));
+            persistState();
             renderMatches();
+        }
+
+        function generateNextSwissRound() {
+            if (appState.mode !== 'swiss') return;
+            const currentMaxRound = appState.matches.reduce((max, m) => Math.max(max, m.round || 1), 1);
+            if (currentMaxRound >= appState.swissTotalRounds) return;
+
+            const nextRoundNum = currentMaxRound + 1;
+            const newMatches = generateSwissRoundMatches(
+                nextRoundNum,
+                appState.teamCount,
+                appState.fieldCount,
+                appState.matches,
+                appState.teams,
+                appState.pointSystem
+            );
+            appState.matches = [...appState.matches, ...newMatches].map((m, idx) => ({ ...m, id: idx + 1 }));
+            persistState();
+            renderAll();
+        }
+
+        function requestShuffleAction() {
+            if (appState.mode === 'groups-ko' || appState.mode === 'groups-ko-placement') {
+                assignBalancedGroups(appState.teams, appState.teamCount, appState.groupCount, true);
+                appState.matches = buildFullTournamentMatches(appState, false);
+                persistState();
+                renderAll();
+            } else if (appState.mode === 'knockout') {
+                appState.matches = buildFullTournamentMatches(appState, true);
+                persistState();
+                renderAll();
+            }
+        }
+
+        function handleTeamGroupChange(teamId, newGroupIdx) {
+            if (!appState.teams[teamId]) return;
+            appState.teams[teamId].group = Number(newGroupIdx) || 0;
+            appState.matches = buildFullTournamentMatches(appState, false);
+            persistState();
+            renderAll();
+        }
+
+        function setPointSystem(sys) {
+            appState.pointSystem = sys === '3-1-0' ? '3-1-0' : '2-1-0';
+            persistState();
+            renderAll();
+        }
+
+        function toggleShowMembers(checked) {
+            appState.showMembers = Boolean(checked);
+            persistState();
+            renderMatches();
+            renderStandingsArea();
+        }
+
+        // ======================================================================
+        // ERGEBNISEINGABE & 7M-ENTSCHEIDUNG
+        // ======================================================================
+        function changeScore(matchId, side, delta) {
+            const match = appState.matches.find(m => m.id === matchId);
+            if (!match || match.isBye || !match.home || !match.away) return;
+
+            if (match.homeGoals === null) match.homeGoals = 0;
+            if (match.awayGoals === null) match.awayGoals = 0;
+
+            if (side === 'home') {
+                match.homeGoals = Math.max(0, Math.min(99, match.homeGoals + delta));
+            } else {
+                match.awayGoals = Math.max(0, Math.min(99, match.awayGoals + delta));
+            }
+
+            if (match.homeGoals !== match.awayGoals) {
+                match.tieWinner = null;
+            }
+
+            persistState();
+            renderAll();
+        }
+
+        function handleScoreInput(matchId, side, rawValue) {
+            const match = appState.matches.find(m => m.id === matchId);
+            if (!match || match.isBye || !match.home || !match.away) return;
+
+            const trimmed = String(rawValue).trim();
+            if (trimmed === '') {
+                if (side === 'home') match.homeGoals = null;
+                else match.awayGoals = null;
+                match.tieWinner = null;
+            } else {
+                const val = Math.max(0, Math.min(99, parseInt(trimmed, 10) || 0));
+                if (side === 'home') {
+                    match.homeGoals = val;
+                    if (match.awayGoals === null) match.awayGoals = 0;
+                } else {
+                    match.awayGoals = val;
+                    if (match.homeGoals === null) match.homeGoals = 0;
+                }
+                if (match.homeGoals !== match.awayGoals) {
+                    match.tieWinner = null;
+                }
+            }
+
+            persistState();
+            renderAll();
+        }
+
+        function setTieWinner(matchId, side) {
+            const match = appState.matches.find(m => m.id === matchId);
+            if (!match) return;
+            match.tieWinner = side === 'home' ? 'home' : 'away';
+            persistState();
+            renderAll();
+        }
+
+        function clearMatchScore(matchId) {
+            const match = appState.matches.find(m => m.id === matchId);
+            if (!match || match.isBye) return;
+            match.homeGoals = null;
+            match.awayGoals = null;
+            match.tieWinner = null;
+            persistState();
+            renderAll();
+        }
+
+        // ======================================================================
+        // MANNSCHAFTSNAMEN & TEAMMITGLIEDER VERWALTEN
+        // ======================================================================
+        function handleTeamNameInput(teamId, rawValue) {
+            const team = appState.teams[teamId];
+            if (!team) return;
+            const cleanName = rawValue.trim() || `Mannschaft ${teamId}`;
+            team.name = cleanName;
+            persistState();
+
+            document.querySelectorAll(`[data-team-name="${teamId}"]`).forEach(el => {
+                el.textContent = cleanName;
+            });
+        }
+
+        function addTeamMembers(teamId, rawInput) {
+            const team = appState.teams[teamId];
+            if (!team || !rawInput) return;
+
+            const parts = String(rawInput)
+                .split(/[,;\n]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            if (parts.length === 0) return;
+
+            parts.forEach(memberName => {
+                if (!team.members.includes(memberName)) {
+                    team.members.push(memberName);
+                }
+            });
+
+            persistState();
+            renderRosterCards();
+            renderMatches();
+            renderStandingsArea();
+        }
+
+        function removeTeamMember(teamId, memberIdx) {
+            const team = appState.teams[teamId];
+            if (!team || !Array.isArray(team.members)) return;
+            team.members.splice(memberIdx, 1);
+            persistState();
+            renderRosterCards();
+            renderMatches();
+            renderStandingsArea();
+        }
+
+        function renderRosterCards() {
+            const container = document.getElementById('rosterContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const isGroupMode = appState.mode === 'groups-ko' || appState.mode === 'groups-ko-placement';
+            const groupCount = (appState.teamCount >= 8 && appState.groupCount === 4) ? 4 : 2;
+
+            const shuffleBtn = document.getElementById('shuffleActionBtn');
+            if (shuffleBtn) {
+                if (isGroupMode) {
+                    shuffleBtn.classList.remove('hidden');
+                    shuffleBtn.textContent = 'Gruppen neu auslosen';
+                } else if (appState.mode === 'knockout') {
+                    shuffleBtn.classList.remove('hidden');
+                    shuffleBtn.textContent = 'K.o.-Baum neu auslosen';
+                } else {
+                    shuffleBtn.classList.add('hidden');
+                }
+            }
+
+            for (let id = 1; id <= appState.teamCount; id++) {
+                const team = appState.teams[id] || { name: `Mannschaft ${id}`, members: [], group: 0 };
+                const badgeClass = getTeamBadgeClass(id);
+                const chipClass = getTeamChipClass(id);
+
+                let groupSelectHtml = '';
+                if (isGroupMode) {
+                    const currentGroup = Math.min(groupCount - 1, Math.max(0, team.group || 0));
+                    let opts = '';
+                    for (let g = 0; g < groupCount; g++) {
+                        opts += `<option value="${g}" ${currentGroup === g ? 'selected' : ''}>Gruppe ${GROUP_NAMES[g]}</option>`;
+                    }
+                    groupSelectHtml = `
+                        <select class="group-assign-select" onchange="handleTeamGroupChange(${id}, this.value)" aria-label="Gruppe für Mannschaft ${id}">
+                            ${opts}
+                        </select>
+                    `;
+                }
+
+                const membersHtml = team.members.length > 0
+                    ? `<div class="members-chips-wrap">
+                        ${team.members.map((member, idx) => `
+                            <span class="member-chip ${chipClass}">
+                                <span>${escapeHtml(member)}</span>
+                                <button type="button" class="member-remove-btn" onclick="removeTeamMember(${id}, ${idx})" title="Entfernen">×</button>
+                            </span>
+                        `).join('')}
+                       </div>`
+                    : '';
+
+                const card = document.createElement('div');
+                card.className = 'team-editor-card';
+                card.innerHTML = `
+                    <div class="team-name-edit-row">
+                        <span class="team-num-badge ${badgeClass}">#${id}</span>
+                        <input type="text" class="team-name-input"
+                            value="${escapeHtml(team.name)}"
+                            maxlength="50"
+                            aria-label="Name für Mannschaft ${id}"
+                            oninput="handleTeamNameInput(${id}, this.value)">
+                        ${groupSelectHtml}
+                    </div>
+                    ${membersHtml}
+                    <div class="member-add-row">
+                        <input type="text" id="memberInput-${id}" class="member-add-input"
+                            placeholder="Spieler hinzufügen (z. B. Max, Anna)..."
+                            onkeydown="if(event.key==='Enter'){event.preventDefault();addTeamMembers(${id}, this.value);}">
+                        <button type="button" class="btn btn-light"
+                            onclick="const inp=document.getElementById('memberInput-${id}');addTeamMembers(${id}, inp.value);">
+                            + Hinzufügen
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        // ======================================================================
+        // SPIELPLAN RENDERN (ALLE PHASEN, RUNDEN & FELDER)
+        // ======================================================================
+        function getEffectiveFieldCount() {
+            const maxConcurrent = Math.max(1, Math.floor(appState.teamCount / 2));
+            return Math.min(appState.fieldCount, maxConcurrent);
         }
 
         function setFieldFilter(fieldVal) {
             activeFieldFilter = fieldVal;
             renderFieldFilterBar();
             renderMatches();
-        }
-
-        function getEffectiveFieldCount() {
-            const maxConcurrent = Math.max(1, Math.floor(appState.teamCount / 2));
-            return Math.min(appState.fieldCount, maxConcurrent);
         }
 
         function renderFieldFilterBar() {
@@ -536,34 +3215,35 @@
             }
 
             bar.classList.remove('hidden');
-
-            let html = `<span class="text-xs font-bold text-slate-500 mr-1">Feld-Ansicht:</span>`;
-            const isAll = activeFieldFilter === 'all';
+            let html = `<span class="field-filter-label">Feld-Ansicht:</span>`;
             html += `
-                <button type="button" onclick="setFieldFilter('all')"
-                    class="px-2.5 py-1 rounded-lg text-xs transition cursor-pointer ${
-                        isAll ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold'
-                    }">
+                <button type="button" class="field-chip-btn ${activeFieldFilter === 'all' ? 'active' : ''}"
+                    onclick="setFieldFilter('all')">
                     Alle Felder (${effectiveFields})
                 </button>
             `;
 
             for (let f = 1; f <= effectiveFields; f++) {
-                const isSelected = activeFieldFilter === f;
-                const countForField = appState.matches.filter(m => m.field === f).length;
+                const count = appState.matches.filter(m => !m.isBye && m.field === f).length;
                 html += `
-                    <button type="button" onclick="setFieldFilter(${f})"
-                        class="px-2.5 py-1 rounded-lg text-xs transition cursor-pointer ${
-                            isSelected ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold'
-                        }">
-                        Feld ${f} (${countForField})
+                    <button type="button" class="field-chip-btn ${activeFieldFilter === f ? 'active' : ''}"
+                        onclick="setFieldFilter(${f})">
+                        Feld ${f} (${count})
                     </button>
                 `;
             }
-
             bar.innerHTML = html;
         }
-<!-- ... existing code ... -->
+
+        function setMatchFilter(filter) {
+            activeFilter = filter;
+            ['all', 'open', 'played'].forEach(key => {
+                const btn = document.getElementById(`filterBtn-${key}`);
+                if (btn) btn.classList.toggle('active', key === filter);
+            });
+            renderMatches();
+        }
+
         function renderMatches() {
             const container = document.getElementById('matchesContainer');
             if (!container) return;
@@ -575,147 +3255,649 @@
             }
             renderFieldFilterBar();
 
-            const totalMatches = appState.matches.length;
-            const playedTotal = appState.matches.filter(isMatchScored).length;
+            const playableMatches = appState.matches.filter(m => !m.isBye);
+            const totalMatches = playableMatches.length;
+            const playedTotal = playableMatches.filter(isMatchScored).length;
 
             const badge = document.getElementById('playedCountBadge');
             if (badge) badge.textContent = `${playedTotal} / ${totalMatches} gespielt`;
 
-            const filterAllBtn = document.getElementById('filterBtn-all');
-            if (filterAllBtn) filterAllBtn.textContent = `Alle (${totalMatches})`;
+            const allBtn = document.getElementById('filterBtn-all');
+            if (allBtn) allBtn.textContent = `Alle (${totalMatches})`;
 
             let visibleCount = 0;
-            let lastRenderedRound = null;
+            let lastStageTitle = null;
+            let lastRoundKey = null;
 
             appState.matches.forEach(match => {
                 const scored = isMatchScored(match);
                 if (activeFilter === 'open' && scored) return;
                 if (activeFilter === 'played' && !scored) return;
-                if (activeFieldFilter !== 'all' && match.field !== activeFieldFilter) return;
+                if (activeFieldFilter !== 'all' && !match.isBye && match.field !== activeFieldFilter) return;
 
                 visibleCount++;
 
-                // Bei mehreren Feldern: Runden-Trenner (Zeitslot) anzeigen
-                if (effectiveFields > 1 && match.round !== lastRenderedRound) {
-                    lastRenderedRound = match.round;
-                    const roundMatches = appState.matches.filter(m => m.round === match.round);
-                    const roundDivider = document.createElement('div');
-                    roundDivider.className = 'flex items-center gap-3 pt-2 first:pt-0 print-card';
-                    roundDivider.innerHTML = `
-                        <span class="px-3 py-1 rounded-xl bg-slate-800 text-white text-xs font-extrabold tracking-wide uppercase shrink-0">
-                            Runde ${match.round}
-                        </span>
-                        <div class="h-px bg-slate-300 flex-1"></div>
-                        <span class="text-[11px] font-semibold text-slate-500 shrink-0">
-                            ${roundMatches.length} ${roundMatches.length === 1 ? 'Spiel' : 'Spiele parallel'}
-                        </span>
+                // Phasen-Überschrift (z. B. Vorrunde, Viertelfinale, Halbfinale, Finalspiele)
+                if (match.stageTitle && match.stageTitle !== lastStageTitle &&
+                    (appState.mode !== 'round-robin' && appState.mode !== 'double-round-robin')) {
+                    lastStageTitle = match.stageTitle;
+                    lastRoundKey = null;
+                    const pBanner = document.createElement('div');
+                    pBanner.className = 'phase-banner';
+                    pBanner.innerHTML = `
+                        <span class="phase-banner-title">${escapeHtml(match.stageTitle)}</span>
+                        <span class="phase-banner-sub">${escapeHtml(MODE_LABELS[appState.mode] || '')}</span>
                     `;
-                    container.appendChild(roundDivider);
+                    container.appendChild(pBanner);
                 }
 
-                const homeTeam = appState.teams[match.home] || { name: `Mannschaft ${match.home}`, members: [] };
-                const awayTeam = appState.teams[match.away] || { name: `Mannschaft ${match.away}`, members: [] };
-                const homeColor = getTeamColor(match.home);
-                const awayColor = getTeamColor(match.away);
-                const fieldBadgeClass = getFieldBadgeClass(match.field);
+                // Runden-Trenner bei mehreren Feldern oder Runden-Phasen
+                const roundComposite = `${match.phase}-${match.round}`;
+                if ((effectiveFields > 1 || match.phase === 'swiss' || match.phase === 'ko' || match.phase === 'placement') &&
+                    roundComposite !== lastRoundKey) {
+                    lastRoundKey = roundComposite;
+                    const roundPeers = appState.matches.filter(m => m.phase === match.phase && m.round === match.round && !m.isBye);
+                    if (roundPeers.length > 1 || match.phase === 'swiss') {
+                        const divider = document.createElement('div');
+                        divider.className = 'round-divider';
+                        divider.innerHTML = `
+                            <span class="round-badge">Runde ${match.round}</span>
+                            <div class="round-line"></div>
+                            <span class="round-info">${roundPeers.length} ${roundPeers.length === 1 ? 'Spiel' : 'Spiele parallel'}</span>
+                        `;
+                        container.appendChild(divider);
+                    }
+                }
 
-                const homeWon = scored && match.homeGoals > match.awayGoals;
-                const awayWon = scored && match.awayGoals > match.homeGoals;
+                const isKoOrPlacement = match.phase === 'ko' || match.phase === 'placement';
+                const homeTeam = match.home ? (appState.teams[match.home] || { name: `Mannschaft ${match.home}`, members: [] }) : null;
+                const awayTeam = match.away ? (appState.teams[match.away] || { name: `Mannschaft ${match.away}`, members: [] }) : null;
+
+                const homePlaceholder = !homeTeam ? (match.homeSource?.label || 'Offener Platz') : '';
+                const awayPlaceholder = !awayTeam ? (match.awaySource?.label || 'Offener Platz') : '';
+
+                const winnerId = getMatchWinnerId(match);
+                const homeWon = winnerId !== null && winnerId === match.home;
+                const awayWon = winnerId !== null && winnerId === match.away;
+
+                const isLocked = !match.isBye && (!match.home || !match.away);
+                const needsTiebreaker = isKoOrPlacement && !match.isBye && match.home && match.away &&
+                    isMatchScored(match) && match.homeGoals === match.awayGoals;
+
+                // Freilos-Karte
+                if (match.isBye) {
+                    const byeTeam = homeTeam || awayTeam;
+                    const byeId = match.home || match.away;
+                    const byeCard = document.createElement('article');
+                    byeCard.className = 'match-card is-scored';
+                    byeCard.innerHTML = `
+                        <div class="match-meta">
+                            <div class="match-meta-badges">
+                                <span class="match-num-badge">Spiel ${match.id} · Runde ${match.round}</span>
+                                <span class="status-badge-bye">Freilos (Automatisches Weiterkommen)</span>
+                            </div>
+                        </div>
+                        <div class="match-team-row">
+                            <div class="match-team-info">
+                                <span class="team-num-badge ${getTeamBadgeClass(byeId)}">#${byeId}</span>
+                                <div class="team-name-block">
+                                    <span data-team-name="${byeId}" class="team-name-text is-winner">
+                                        ${escapeHtml(byeTeam ? byeTeam.name : `Mannschaft ${byeId}`)}
+                                    </span>
+                                    <div class="team-members-inline">Spielfrei in dieser Runde</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(byeCard);
+                    return;
+                }
+
+                const homeMembersHtml = appState.showMembers && homeTeam && homeTeam.members.length > 0
+                    ? `<div class="team-members-inline">${escapeHtml(homeTeam.members.join(', '))}</div>`
+                    : '';
+                const awayMembersHtml = appState.showMembers && awayTeam && awayTeam.members.length > 0
+                    ? `<div class="team-members-inline">${escapeHtml(awayTeam.members.join(', '))}</div>`
+                    : '';
+
+                let extraBadgeHtml = '';
+                if (match.phase === 'group') {
+                    extraBadgeHtml = `<span class="group-pill-small">${escapeHtml(match.label)}</span>`;
+                } else if (match.phase === 'ko') {
+                    extraBadgeHtml = `<span class="match-label-badge">${escapeHtml(match.label)}</span>`;
+                } else if (match.phase === 'placement') {
+                    extraBadgeHtml = `<span class="match-label-badge is-placement-badge">${escapeHtml(match.label)}</span>`;
+                }
+
+                const tiebreakerHtml = needsTiebreaker
+                    ? `<div class="tiebreaker-bar no-print">
+                        <span class="tiebreaker-label">Unentschieden – Sieger nach 7m / Elfer:</span>
+                        <div class="tiebreaker-btns">
+                            <button type="button" class="tb-choice-btn ${match.tieWinner === 'home' ? 'is-selected' : ''}"
+                                onclick="setTieWinner(${match.id}, 'home')">
+                                ${escapeHtml(homeTeam.name)}
+                            </button>
+                            <button type="button" class="tb-choice-btn ${match.tieWinner === 'away' ? 'is-selected' : ''}"
+                                onclick="setTieWinner(${match.id}, 'away')">
+                                ${escapeHtml(awayTeam.name)}
+                            </button>
+                        </div>
+                       </div>`
+                    : '';
 
                 const card = document.createElement('article');
-                card.className = `rounded-2xl border shadow-xs p-3.5 sm:p-4 transition print-card ${
-                    scored ? 'bg-slate-50/85 border-emerald-200' : 'bg-white border-slate-200'
-                }`;
+                card.className = `match-card ${scored ? 'is-scored' : ''} ${match.phase === 'ko' ? 'is-ko' : ''} ${match.phase === 'placement' ? 'is-placement' : ''} ${isLocked ? 'is-pending' : ''}`;
 
                 card.innerHTML = `
-                    <!-- Meta-Kopfzeile -->
-                    <div class="flex items-center justify-between gap-2 pb-2 mb-1.5 border-b border-slate-100">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-extrabold tabular-nums">
-                                Spiel ${match.id} · Runde ${match.round}
-                            </span>
+                    <div class="match-meta">
+                        <div class="match-meta-badges">
+                            <span class="match-num-badge tabular-nums">Spiel ${match.id} · Runde ${match.round}</span>
+                            ${extraBadgeHtml}
                             ${effectiveFields > 1
-                                ? `<span class="px-2.5 py-0.5 rounded-lg border text-xs font-extrabold tabular-nums ${fieldBadgeClass}">Feld ${match.field}</span>`
+                                ? `<span class="field-badge ${getFieldBadgeClass(match.field)}">Feld ${match.field}</span>`
                                 : ''
                             }
                             ${scored
-                                ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Gespielt</span>`
-                                : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">Offen</span>`
+                                ? `<span class="status-badge-played">Gespielt</span>`
+                                : `<span class="status-badge-open">${isLocked ? 'Wartet auf Vorrunde' : 'Offen'}</span>`
                             }
                         </div>
-
                         <button type="button"
+                            class="clear-score-btn no-print ${scored || match.homeGoals !== null || match.awayGoals !== null ? '' : 'is-disabled'}"
                             onclick="clearMatchScore(${match.id})"
-                            title="Ergebnis dieses Spiels auf ungespielt zurücksetzen"
-                            aria-label="Ergebnis Spiel ${match.id} zurücksetzen"
-                            class="no-print w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center transition cursor-pointer ${
-                                scored || match.homeGoals !== null || match.awayGoals !== null
-                                    ? 'text-slate-500 hover:text-rose-600 hover:bg-rose-50'
-                                    : 'text-slate-300 pointer-events-none'
-                            }">
-                            ×
-                        </button>
+                            title="Ergebnis zurücksetzen"
+                            aria-label="Ergebnis Spiel ${match.id} zurücksetzen">×</button>
                     </div>
-<!-- ... existing code ... -->
-        function executeReset(resetEverything) {
-            if (resetEverything) {
+
+                    <div>
+                        <!-- Zeile 1 -->
+                        <div class="match-team-row">
+                            <div class="match-team-info">
+                                ${homeTeam
+                                    ? `<span class="team-num-badge ${getTeamBadgeClass(match.home)}">#${match.home}</span>`
+                                    : `<span class="team-num-badge is-placeholder">?</span>`
+                                }
+                                <div class="team-name-block">
+                                    ${homeTeam
+                                        ? `<span data-team-name="${match.home}" class="team-name-text ${homeWon ? 'is-winner' : ''}">${escapeHtml(homeTeam.name)}</span>`
+                                        : `<span class="team-name-text is-placeholder-text">${escapeHtml(homePlaceholder)}</span>`
+                                    }
+                                    ${homeMembersHtml}
+                                </div>
+                            </div>
+                            <div class="score-stepper ${isLocked ? 'is-locked' : ''}">
+                                <button type="button" class="score-btn score-btn-minus no-print"
+                                    onclick="changeScore(${match.id}, 'home', -1)" aria-label="Tor abziehen">−</button>
+                                <input type="number" min="0" max="99" placeholder="–"
+                                    class="score-input tabular-nums"
+                                    ${isLocked ? 'disabled' : ''}
+                                    value="${match.homeGoals !== null ? match.homeGoals : ''}"
+                                    onchange="handleScoreInput(${match.id}, 'home', this.value)"
+                                    aria-label="Tore Heim">
+                                <button type="button" class="score-btn score-btn-plus no-print"
+                                    onclick="changeScore(${match.id}, 'home', 1)" aria-label="Tor hinzufügen">+</button>
+                            </div>
+                        </div>
+
+                        <!-- Zeile 2 -->
+                        <div class="match-team-row">
+                            <div class="match-team-info">
+                                ${awayTeam
+                                    ? `<span class="team-num-badge ${getTeamBadgeClass(match.away)}">#${match.away}</span>`
+                                    : `<span class="team-num-badge is-placeholder">?</span>`
+                                }
+                                <div class="team-name-block">
+                                    ${awayTeam
+                                        ? `<span data-team-name="${match.away}" class="team-name-text ${awayWon ? 'is-winner' : ''}">${escapeHtml(awayTeam.name)}</span>`
+                                        : `<span class="team-name-text is-placeholder-text">${escapeHtml(awayPlaceholder)}</span>`
+                                    }
+                                    ${awayMembersHtml}
+                                </div>
+                            </div>
+                            <div class="score-stepper ${isLocked ? 'is-locked' : ''}">
+                                <button type="button" class="score-btn score-btn-minus no-print"
+                                    onclick="changeScore(${match.id}, 'away', -1)" aria-label="Tor abziehen">−</button>
+                                <input type="number" min="0" max="99" placeholder="–"
+                                    class="score-input tabular-nums"
+                                    ${isLocked ? 'disabled' : ''}
+                                    value="${match.awayGoals !== null ? match.awayGoals : ''}"
+                                    onchange="handleScoreInput(${match.id}, 'away', this.value)"
+                                    aria-label="Tore Gast">
+                                <button type="button" class="score-btn score-btn-plus no-print"
+                                    onclick="changeScore(${match.id}, 'away', 1)" aria-label="Tor hinzufügen">+</button>
+                            </div>
+                        </div>
+                    </div>
+                    ${tiebreakerHtml}
+                `;
+
+                container.appendChild(card);
+            });
+
+            // Schweizer System: Button für nächste Runde anzeigen
+            if (appState.mode === 'swiss') {
+                const currentMaxRound = appState.matches.reduce((max, m) => Math.max(max, m.round || 1), 1);
+                const currentRoundMatches = appState.matches.filter(m => m.round === currentMaxRound);
+                const roundDone = currentRoundMatches.length > 0 && currentRoundMatches.every(isMatchScored);
+
+                if (currentMaxRound < appState.swissTotalRounds) {
+                    const swissBox = document.createElement('div');
+                    swissBox.className = 'swiss-action-card no-print';
+                    swissBox.innerHTML = `
+                        <div>
+                            <strong style="font-size:0.9rem;color:#1e3a8a;display:block;">
+                                Schweizer System: Runde ${currentMaxRound} von ${appState.swissTotalRounds}
+                            </strong>
+                            <span style="font-size:0.78rem;color:#1e40af;">
+                                ${roundDone
+                                    ? 'Alle Spiele dieser Runde sind beendet. Jetzt nächste Runde nach aktuellem Tabellenstand auslosen!'
+                                    : 'Bitte zuerst alle Ergebnisse der aktuellen Runde eintragen, um die nächste Runde auszulosen.'
+                                }
+                            </span>
+                        </div>
+                        <button type="button" class="btn ${roundDone ? 'btn-orange' : 'btn-light'}"
+                            ${roundDone ? '' : 'disabled style="opacity:0.5;cursor:not-allowed;"'}
+                            onclick="generateNextSwissRound()">
+                            Runde ${currentMaxRound + 1} auslosen →
+                        </button>
+                    `;
+                    container.appendChild(swissBox);
+                }
+            }
+
+            if (visibleCount === 0) {
+                container.innerHTML = `
+                    <div class="card card-padded" style="text-align:center;color:#64748b;font-size:0.85rem;">
+                        Keine Begegnungen in dieser Filteransicht vorhanden.
+                    </div>
+                `;
+            }
+        }
+
+        // ======================================================================
+        // LIVE-TABELLEN & SIEGEREHRUNG (RECHTE SPALTE)
+        // ======================================================================
+        function buildStandingsCardHtml(title, subtitle, rows, qualifyCount = 0) {
+            const rowsHtml = rows.map((row, idx) => {
+                const rank = idx + 1;
+                let rankClass = '';
+                let rowClass = '';
+
+                if (qualifyCount > 0 && rank <= qualifyCount) {
+                    rankClass = 'rank-qual';
+                    rowClass = 'qualifies-row';
+                } else if (qualifyCount === 0) {
+                    if (rank === 1) { rankClass = 'rank-1'; rowClass = 'rank-1-row'; }
+                    else if (rank === 2) rankClass = 'rank-2';
+                    else if (rank === 3) rankClass = 'rank-3';
+                }
+
+                const diffText = row.diff > 0 ? `+${row.diff}` : `${row.diff}`;
+                const diffClass = row.diff > 0 ? 'diff-pos' : (row.diff < 0 ? 'diff-neg' : 'diff-zero');
+                const ptsDisplay = appState.pointSystem === '3-1-0'
+                    ? `${row.plusPts}`
+                    : `${row.plusPts}:${row.minusPts}`;
+
+                const membersHtml = appState.showMembers && row.members.length > 0
+                    ? `<div class="table-team-members">${escapeHtml(row.members.join(', '))}</div>`
+                    : '';
+
+                return `
+                    <tr class="${rowClass}">
+                        <td><span class="rank-badge ${rankClass}">${rank}</span></td>
+                        <td class="col-team">
+                            <div class="table-team-wrap">
+                                <span class="table-team-badge ${getTeamBadgeClass(row.id)}">#${row.id}</span>
+                                <div>
+                                    <div data-team-name="${row.id}" class="table-team-name">${escapeHtml(row.name)}</div>
+                                    ${membersHtml}
+                                </div>
+                            </div>
+                        </td>
+                        <td>${row.played}</td>
+                        <td>${row.won}</td>
+                        <td>${row.drawn}</td>
+                        <td>${row.lost}</td>
+                        <td style="font-weight:700;white-space:nowrap;">${row.gf}:${row.ga}</td>
+                        <td class="${diffClass}">${diffText}</td>
+                        <td><span class="pts-pill">${ptsDisplay}</span></td>
+                    </tr>
+                `;
+            }).join('');
+
+            return `
+                <div class="card standings-card">
+                    <div class="standings-header">
+                        <div>
+                            <h2 class="standings-title">${escapeHtml(title)}</h2>
+                            <p class="standings-subtitle">${escapeHtml(subtitle)}</p>
+                        </div>
+                        <span class="live-pill no-print">LIVE</span>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="standings-table tabular-nums">
+                            <thead>
+                                <tr>
+                                    <th style="width:2.3rem;">Pl.</th>
+                                    <th class="col-team">Mannschaft</th>
+                                    <th>Sp.</th>
+                                    <th>S</th>
+                                    <th>U</th>
+                                    <th>N</th>
+                                    <th>Tore</th>
+                                    <th>Diff.</th>
+                                    <th>Pkt.</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildFinalPodiumCardHtml() {
+            const placements = [];
+            const finalMatch = appState.matches.find(m => m.label === 'Finale');
+            if (finalMatch) {
+                const w = getMatchWinnerId(finalMatch);
+                const l = getMatchLoserId(finalMatch);
+                if (w) placements.push({ rank: 1, teamId: w, label: '1. Platz (Turniersieger)' });
+                if (l) placements.push({ rank: 2, teamId: l, label: '2. Platz' });
+            }
+
+            const thirdMatch = appState.matches.find(m => m.key === 'third-place' || m.key === 'ko-third-place');
+            if (thirdMatch) {
+                const w = getMatchWinnerId(thirdMatch);
+                const l = getMatchLoserId(thirdMatch);
+                if (w) placements.push({ rank: 3, teamId: w, label: '3. Platz' });
+                if (l) placements.push({ rank: 4, teamId: l, label: '4. Platz' });
+            }
+
+            // Weitere Platzierungsspiele auswerten
+            appState.matches.forEach(m => {
+                if (m.phase === 'placement' && Array.isArray(m.rankTarget) && m.rankTarget[0] >= 5) {
+                    const w = getMatchWinnerId(m);
+                    const l = getMatchLoserId(m);
+                    if (w) placements.push({ rank: m.rankTarget[0], teamId: w, label: `${m.rankTarget[0]}. Platz` });
+                    if (l) placements.push({ rank: m.rankTarget[1], teamId: l, label: `${m.rankTarget[1]}. Platz` });
+                }
+            });
+
+            if (placements.length === 0) return '';
+
+            placements.sort((a, b) => a.rank - b.rank);
+
+            const itemsHtml = placements.map(p => {
+                const team = appState.teams[p.teamId] || { name: `Mannschaft ${p.teamId}`, members: [] };
+                const rowClass = p.rank === 1 ? 'is-gold' : (p.rank === 2 ? 'is-silver' : (p.rank === 3 ? 'is-bronze' : ''));
+                const badgeClass = p.rank === 1 ? 'rank-1' : (p.rank === 2 ? 'rank-2' : (p.rank === 3 ? 'rank-3' : ''));
+
+                return `
+                    <div class="podium-row ${rowClass}">
+                        <div style="display:flex;align-items:center;gap:0.6rem;min-width:0;">
+                            <span class="rank-badge ${badgeClass}">${p.rank}</span>
+                            <span class="table-team-badge ${getTeamBadgeClass(p.teamId)}">#${p.teamId}</span>
+                            <div style="min-width:0;">
+                                <div data-team-name="${p.teamId}" class="table-team-name">${escapeHtml(team.name)}</div>
+                                <div style="font-size:0.72rem;color:#64748b;">${escapeHtml(p.label)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="card standings-card">
+                    <div class="standings-header">
+                        <div>
+                            <h2 class="standings-title">Abschlussrangliste / Siegerehrung</h2>
+                            <p class="standings-subtitle">Aktualisiert sich automatisch nach Abschluss der Finalspiele</p>
+                        </div>
+                        <span class="live-pill no-print">PODIUM</span>
+                    </div>
+                    <div class="podium-list">${itemsHtml}</div>
+                </div>
+            `;
+        }
+
+        function renderStandingsArea() {
+            const area = document.getElementById('standingsArea');
+            if (!area) return;
+
+            const ruleSub = appState.pointSystem === '3-1-0'
+                ? '3 Pkt. Sieg • 1 Pkt. Remis • Sortierung: Punkte, Differenz, Tore+'
+                : '2:0 Sieg • 1:1 Remis • Sortierung: Punkte, Differenz, Tore+';
+
+            if (appState.mode === 'round-robin' || appState.mode === 'double-round-robin' || appState.mode === 'swiss') {
+                const ids = Array.from({ length: appState.teamCount }, (_, i) => i + 1);
+                const rows = computeTableStandings(ids, appState.matches, appState.teams, appState.pointSystem);
+                const title = appState.mode === 'swiss' ? 'Live-Tabelle (Schweizer System)' : 'Live-Tabelle';
+                area.innerHTML = buildStandingsCardHtml(title, ruleSub, rows, 0);
+                return;
+            }
+
+            if (appState.mode === 'groups-ko' || appState.mode === 'groups-ko-placement') {
+                const groupCount = (appState.teamCount >= 8 && appState.groupCount === 4) ? 4 : 2;
+                let html = buildFinalPodiumCardHtml();
+
+                for (let g = 0; g < groupCount; g++) {
+                    const gTeamIds = [];
+                    for (let id = 1; id <= appState.teamCount; id++) {
+                        if ((appState.teams[id]?.group ?? ((id - 1) % groupCount)) === g) {
+                            gTeamIds.push(id);
+                        }
+                    }
+                    const gMatches = appState.matches.filter(m => m.phase === 'group' && m.groupIndex === g);
+                    const rows = computeTableStandings(gTeamIds, gMatches, appState.teams, appState.pointSystem);
+                    html += buildStandingsCardHtml(
+                        `Tabelle Gruppe ${GROUP_NAMES[g]}`,
+                        `Plätze 1 & 2 qualifizieren sich für die K.o.-Runde`,
+                        rows,
+                        2
+                    );
+                }
+                area.innerHTML = html;
+                return;
+            }
+
+            if (appState.mode === 'knockout') {
+                const podium = buildFinalPodiumCardHtml();
+                if (podium) {
+                    area.innerHTML = podium;
+                } else {
+                    area.innerHTML = `
+                        <div class="card standings-card">
+                            <div class="standings-header">
+                                <div>
+                                    <h2 class="standings-title">K.o.-Turnierbaum &amp; Siegerehrung</h2>
+                                    <p class="standings-subtitle">Pokalmodus – der Sieger zieht in die nächste Runde ein</p>
+                                </div>
+                                <span class="live-pill no-print">K.O.</span>
+                            </div>
+                            <div class="card-padded" style="font-size:0.84rem;color:#475569;">
+                                Trage links die Ergebnisse der K.o.-Runden ein. Sobald Spiel um Platz 3 und Finale entschieden sind, erscheint hier automatisch die Siegerehrung.
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // ======================================================================
+        // HALLENUHR & WEB AUDIO SCHLUSSSIGNAL
+        // ======================================================================
+        function updateTimerDisplay() {
+            const el = document.getElementById('timerDisplay');
+            if (!el) return;
+            const mins = Math.floor(remainingSeconds / 60);
+            const secs = remainingSeconds % 60;
+            el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            el.classList.remove('is-warning', 'is-finished');
+            if (remainingSeconds === 0) el.classList.add('is-finished');
+            else if (remainingSeconds <= 30) el.classList.add('is-warning');
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timerToggleBtn');
+            if (timerRunning) {
+                timerRunning = false;
+                clearInterval(timerInterval);
+                timerInterval = null;
+                if (btn) {
+                    btn.textContent = 'Start';
+                    btn.className = 'btn btn-emerald';
+                }
+            } else {
+                if (remainingSeconds <= 0) {
+                    remainingSeconds = (appState.durationMinutes || 10) * 60;
+                }
+                timerRunning = true;
+                if (btn) {
+                    btn.textContent = 'Pause';
+                    btn.className = 'btn btn-orange';
+                }
+                timerInterval = setInterval(() => {
+                    if (remainingSeconds > 0) {
+                        remainingSeconds -= 1;
+                        updateTimerDisplay();
+                        if (remainingSeconds === 0) {
+                            toggleTimer();
+                            playHornSound();
+                        }
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            if (timerRunning) toggleTimer();
+            const durInput = document.getElementById('durationMinutesInput');
+            const mins = durInput ? Math.max(1, Math.min(90, parseInt(durInput.value, 10) || 10)) : 10;
+            appState.durationMinutes = mins;
+            remainingSeconds = mins * 60;
+            persistState();
+            updateTimerDisplay();
+        }
+
+        function playHornSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                [196, 246.94].forEach(freq => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.2, now + 0.06);
+                    gain.gain.setValueAtTime(0.2, now + 1.0);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 1.4);
+                });
+            } catch (err) {
+                // Web Audio nicht verfügbar
+            }
+        }
+
+        // ======================================================================
+        // RESET-MODAL, DROPDOWNS & HEADER-SYNCHRONISATION
+        // ======================================================================
+        function openResetModal() {
+            const modal = document.getElementById('resetModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function executeReset(resetAll) {
+            if (resetAll) {
                 appState = getDefaultState();
             } else {
-                appState.matches = buildRoundRobinSchedule(appState.teamCount, appState.fieldCount);
+                appState.matches = buildFullTournamentMatches(appState, false);
             }
             activeFilter = 'all';
             activeFieldFilter = 'all';
             persistState();
-            syncControlsFromState();
-            renderRosterCards();
-            setMatchFilter('all');
-            renderStandings();
+            renderAll();
             resetTimer();
             closeResetModal();
         }
 
+        function populateTeamCountSelect() {
+            const selectEl = document.getElementById('teamCountSelect');
+            if (!selectEl) return;
+
+            const isGroupMode = appState.mode === 'groups-ko' || appState.mode === 'groups-ko-placement';
+            const minTeams = isGroupMode ? 6 : 3;
+
+            let html = '';
+            for (let n = minTeams; n <= 16; n++) {
+                html += `<option value="${n}" ${n === appState.teamCount ? 'selected' : ''}>${n} Teams</option>`;
+            }
+            selectEl.innerHTML = html;
+        }
+
         function updateHeaderAndPrintMeta() {
-            const matchTotal = appState.matches.length;
+            const playableCount = appState.matches.filter(m => !m.isBye).length;
             const effectiveFields = getEffectiveFieldCount();
-            const totalRounds = appState.matches.reduce((max, m) => Math.max(max, m.round || 1), 1);
             const fieldText = effectiveFields === 1 ? '1 Spielfeld' : `${effectiveFields} Spielfelder`;
+            const modeText = MODE_LABELS[appState.mode] || 'Turnier';
 
             const metaSummary = document.getElementById('headerMetaSummary');
             if (metaSummary) {
-                metaSummary.textContent = `${fieldText} • ${appState.teamCount} Mannschaften • ${matchTotal} Begegnungen (${totalRounds} Runden) • Punkte: ${appState.pointSystem}`;
+                metaSummary.textContent = `${modeText} • ${appState.teamCount} Mannschaften • ${fieldText} • ${playableCount} Spiele`;
             }
 
-            // Hinweis anzeigen, falls mehr Felder gewählt wurden als gleichzeitig Teams spielen können
-            const capacityNotice = document.getElementById('fieldCapacityNotice');
-            const capacityNoticeText = document.getElementById('fieldCapacityNoticeText');
+            // Sichtbarkeit der modusabhängigen Steuer-Elemente
+            const isGroupMode = appState.mode === 'groups-ko' || appState.mode === 'groups-ko-placement';
+            const groupCtrl = document.getElementById('groupCountControl');
+            if (groupCtrl) {
+                groupCtrl.classList.toggle('hidden', !(isGroupMode && appState.teamCount >= 8));
+            }
+
+            const swissCtrl = document.getElementById('swissRoundsControl');
+            if (swissCtrl) {
+                swissCtrl.classList.toggle('hidden', appState.mode !== 'swiss');
+            }
+
+            const ptsCtrl = document.getElementById('pointSystemControl');
+            if (ptsCtrl) {
+                ptsCtrl.classList.toggle('hidden', appState.mode === 'knockout');
+            }
+
+            // Hinweisbanner bei überzähliger Feldanzahl
+            const notice = document.getElementById('infoNoticeBanner');
+            const noticeText = document.getElementById('infoNoticeText');
             const maxConcurrent = Math.max(1, Math.floor(appState.teamCount / 2));
-            if (capacityNotice && capacityNoticeText) {
+            if (notice && noticeText) {
                 if (appState.fieldCount > maxConcurrent) {
-                    capacityNotice.classList.remove('hidden');
-                    capacityNoticeText.textContent = `Hinweis: Bei ${appState.teamCount} Mannschaften können maximal ${maxConcurrent} ${maxConcurrent === 1 ? 'Feld' : 'Felder'} gleichzeitig bespielt werden. Der Spielplan nutzt daher ${maxConcurrent} ${maxConcurrent === 1 ? 'Feld' : 'Felder'} pro Runde.`;
+                    notice.classList.remove('hidden');
+                    noticeText.textContent = `Hinweis: Bei ${appState.teamCount} Mannschaften können maximal ${maxConcurrent} ${maxConcurrent === 1 ? 'Feld' : 'Felder'} gleichzeitig bespielt werden. Der Spielplan nutzt daher ${maxConcurrent} ${maxConcurrent === 1 ? 'Feld' : 'Felder'} pro Runde.`;
                 } else {
-                    capacityNotice.classList.add('hidden');
+                    notice.classList.add('hidden');
                 }
             }
 
-            const scheduleSubline = document.getElementById('scheduleSubline');
-            if (scheduleSubline) {
-                if (appState.teamCount === 6 && effectiveFields === 1) {
-                    scheduleSubline.textContent = '1 Spielfeld • Start mit 1:2, 3:4, 5:6 • Optimierte Reihenfolge ohne Doppelbelastung';
-                } else if (appState.teamCount === 6 && effectiveFields === 3) {
-                    scheduleSubline.textContent = '3 Spielfelder • 5 Runden à 3 Parallelspiele (Start Runde 1: Feld 1: 1:2, Feld 2: 3:4, Feld 3: 5:6)';
-                } else if (effectiveFields > 1) {
-                    scheduleSubline.textContent = `${effectiveFields} Spielfelder • ${totalRounds} Spielrunden ohne Mehrfachbelegung pro Runde`;
+            const subline = document.getElementById('scheduleSubline');
+            if (subline) {
+                if (appState.mode === 'round-robin' && appState.teamCount === 6 && effectiveFields === 1) {
+                    subline.textContent = '1 Spielfeld • Start mit 1:2, 3:4, 5:6 • Optimierte Reihenfolge ohne Doppelbelastung';
+                } else if (isGroupMode) {
+                    const gCount = (appState.teamCount >= 8 && appState.groupCount === 4) ? 4 : 2;
+                    subline.textContent = `${gCount} Gruppen (${GROUP_NAMES.slice(0, gCount).join(', ')}) • ${fieldText} • K.o.-Runde füllt sich automatisch`;
                 } else {
-                    scheduleSubline.textContent = `1 Spielfeld • ${matchTotal} Begegnungen • Optimierte Spielfolge`;
+                    subline.textContent = `${modeText} • ${fieldText} • ${playableCount} Begegnungen`;
                 }
-            }
-
-            const standingsRule = document.getElementById('standingsRuleSubtitle');
-            if (standingsRule) {
-                standingsRule.textContent = appState.pointSystem === '3-1-0'
-                    ? '3 Pkt. Sieg • 1 Pkt. Remis • Sortierung: Punkte, Differenz, Tore+'
-                    : '2:0 Sieg • 1:1 Remis • Sortierung: Punkte, Differenz, Tore+';
             }
 
             const printTitle = document.getElementById('printTitle');
@@ -723,7 +3905,7 @@
             if (printTitle) printTitle.textContent = appState.title;
             if (printSub) {
                 const now = new Date();
-                printSub.textContent = `${appState.teamCount} Mannschaften • ${fieldText} • ${matchTotal} Spiele (${totalRounds} Runden) • Punktesystem ${appState.pointSystem} • Ausdruck vom ${now.toLocaleDateString('de-DE')} um ${now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
+                printSub.textContent = `${modeText} • ${appState.teamCount} Mannschaften • ${fieldText} • Ausdruck vom ${now.toLocaleDateString('de-DE')} um ${now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
             }
         }
 
@@ -731,12 +3913,75 @@
             const titleInput = document.getElementById('tournamentTitleInput');
             if (titleInput) titleInput.value = appState.title;
 
-            const countSelect = document.getElementById('teamCountSelect');
-            if (countSelect) countSelect.value = String(appState.teamCount);
+            const modeSelect = document.getElementById('tournamentModeSelect');
+            if (modeSelect) modeSelect.value = appState.mode;
+
+            populateTeamCountSelect();
 
             const fieldSelect = document.getElementById('fieldCountSelect');
             if (fieldSelect) fieldSelect.value = String(appState.fieldCount);
 
+            const groupSelect = document.getElementById('groupCountSelect');
+            if (groupSelect) groupSelect.value = String(appState.groupCount);
+
+            const swissSelect = document.getElementById('swissRoundsSelect');
+            if (swissSelect) swissSelect.value = String(appState.swissTotalRounds);
+
             const durInput = document.getElementById('durationMinutesInput');
             if (durInput) durInput.value = appState.durationMinutes;
-<!-- ... existing code ... -->
+
+            const showToggle = document.getElementById('showMembersToggle');
+            if (showToggle) showToggle.checked = appState.showMembers;
+
+            const btn2 = document.getElementById('ptsBtn-2');
+            const btn3 = document.getElementById('ptsBtn-3');
+            if (btn2 && btn3) {
+                btn2.classList.toggle('active', appState.pointSystem === '2-1-0');
+                btn3.classList.toggle('active', appState.pointSystem === '3-1-0');
+            }
+
+            updateHeaderAndPrintMeta();
+        }
+
+        function renderAll() {
+            resolveDynamicBrackets();
+            syncControlsFromState();
+            renderRosterCards();
+            renderMatches();
+            renderStandingsArea();
+        }
+
+        function initApp() {
+            renderAll();
+            updateTimerDisplay();
+
+            const titleInput = document.getElementById('tournamentTitleInput');
+            if (titleInput && !titleInput.dataset.bound) {
+                titleInput.dataset.bound = 'true';
+                titleInput.addEventListener('input', () => {
+                    appState.title = titleInput.value.trim() || 'Hallenturnier – Turnierplaner';
+                    persistState();
+                });
+            }
+
+            const durInput = document.getElementById('durationMinutesInput');
+            if (durInput && !durInput.dataset.bound) {
+                durInput.dataset.bound = 'true';
+                durInput.addEventListener('change', () => {
+                    const mins = Math.max(1, Math.min(90, parseInt(durInput.value, 10) || 10));
+                    durInput.value = mins;
+                    appState.durationMinutes = mins;
+                    persistState();
+                    if (!timerRunning) {
+                        remainingSeconds = mins * 60;
+                        updateTimerDisplay();
+                    }
+                });
+            }
+        }
+
+        initApp();
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
